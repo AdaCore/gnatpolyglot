@@ -5,7 +5,7 @@ fn main() {
     let recr = pkg::Rec::new(1, 2);
     root.p1();
 
-    let child = pkg::Child::new(3, 4, 5);
+    let mut child = pkg::Child::new(3, 4, 5);
     let recc = pkg::Rec::new(3, 4);
     child.p1();
 
@@ -19,6 +19,13 @@ fn main() {
     pkg::p_root(&root);
     pkg::p_root(&child);
     pkg::p_root(&other);
+
+    pkg::set_a(8, &mut child);
+    println!("child.a = {}", child.get_a());
+    let mut children = test::ada::arrays::PolyglotArray::<pkg::Child>::new(1, 1);
+    children.set(1, child);
+    pkg::set_a(9, &mut children.get_mut(1).unwrap());
+    println!("children[1].a = {}", children.get(1).unwrap().get_a());
 
     let priv_root = test::r#priv::PrivRoot::new_default();
     priv_root.foo();

@@ -159,8 +159,15 @@ public class TypenameGenerator {
 
         @Override
         public String refType(TypeExpr type) {
-            return RustGenerator.reference(
-                    type.isConst(), new SubreferenceTypenameWorker().apply(type.referencedType()));
+            var pointee =
+                    new SubreferenceTypenameWorker() {
+                        @Override
+                        public String classType(TypeExpr classType) {
+                            var name = super.classType(classType);
+                            return type.isConst() ? name : "impl crate::ClassInOut<" + name + ">";
+                        }
+                    }.apply(type.referencedType());
+            return RustGenerator.reference(type.isConst(), pointee);
         }
     }
 

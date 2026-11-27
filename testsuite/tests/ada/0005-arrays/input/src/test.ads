@@ -70,4 +70,8 @@ package Test is
 
    procedure Print_Image (Arr : My_Int_Arr);
 
+   procedure Bump (Amount : Integer; Target : in out My_Int);
+
+   procedure Swap (Left, Right : in out My_Int);
+
 end Test;

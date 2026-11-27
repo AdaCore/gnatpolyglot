@@ -9,6 +9,7 @@
 
 use std::fmt;
 use std::marker::PhantomData;
+use std::ops::RangeInclusive;
 use std::os::raw::{c_int, c_void};
 
 /// The C ABI descriptor every Ada array and string crosses the FFI boundary as:
@@ -27,16 +28,18 @@ pub struct ArrayData {
 /// An element type that can be stored in a [`PolyglotArray`]. Each implementation binds the Ada
 /// runtime's allocate / free / clone / element-access entry points for that element type. The
 /// runtime implements it for the native integer widths below; generated bindings implement it for
-/// record element types, wiring the per-type accessor symbols emitted into the proxy.
+/// class element types, wiring the per-type accessor symbols emitted into the proxy.
 ///
 /// This is FFI plumbing, not part of the user-facing surface: client code drives arrays through
 /// [`PolyglotArray`]'s inherent methods (`get`/`set`/`new`/...), never these entry points. Hidden
 /// from the docs accordingly.
 #[doc(hidden)]
 pub trait PolyglotArrayElement: Sized {
-    /// What reading an element yields: a copy for a scalar element, a non-owning view for a record
+    /// What reading an element yields: a copy for a scalar element, a non-owning view for a class instance
     /// element (the view borrows the array's storage and must not outlive it).
-    type Ref;
+    type Ref<'a>
+    where
+        Self: 'a;
 
     /// Allocate a fresh array with Ada bounds `begin ..= end`.
     ///
@@ -59,14 +62,27 @@ pub trait PolyglotArrayElement: Sized {
     /// Read the element at Ada index `index`.
     ///
     /// # Safety
-    /// `data` must be live and `index` within `begin ..= end`.
-    unsafe fn _ada_array_get(data: ArrayData, index: c_int) -> Self::Ref;
+    /// `index` must be within the bounds of `array`.
+    unsafe fn _ada_array_get(array: &PolyglotArray<Self>, index: c_int) -> Self::Ref<'_>;
 
     /// Overwrite the element at Ada index `index` with `value`.
     ///
     /// # Safety
     /// `data` must be live and `index` within `begin ..= end`.
     unsafe fn _ada_array_set(data: ArrayData, index: c_int, value: Self);
+}
+
+/// Implemented by generated class types that provide an exclusive view of an array element.
+#[doc(hidden)]
+pub trait ClassArrayElement: PolyglotArrayElement {
+    type Mut<'a>
+    where
+        Self: 'a;
+
+    /// # Safety
+    /// `index` must be in bounds. The caller must grant exclusive access to the
+    /// designated element for the lifetime of the returned view.
+    unsafe fn _ada_array_get_mut(array: &PolyglotArray<Self>, index: c_int) -> Self::Mut<'_>;
 }
 
 /// An owned Ada array that frees its backing storage on drop. Generic over the element type, which
@@ -125,25 +141,42 @@ impl<T: PolyglotArrayElement> PolyglotArray<T> {
 
     /// Read the element at Ada index `index`, or `None` when `index` is outside the array's bounds
     /// (`begin ..= end`). The element is a copy for a scalar element, a non-owning view for a
-    /// record element.
-    pub fn get(&self, index: i32) -> Option<T::Ref> {
+    /// class element.
+    pub fn get(&self, index: i32) -> Option<T::Ref<'_>> {
         if index < self.data.begin || index > self.data.end {
             return None;
         }
-        Some(unsafe { T::_ada_array_get(self.data, index) })
+        Some(unsafe { T::_ada_array_get(self, index) })
     }
 
-    /// Overwrite the element at Ada index `index`. For a record element the value is copied into
+    /// Overwrite the element at Ada index `index`. For a class element the value is copied into
     /// the array and the passed wrapper is consumed (and freed).
     pub fn set(&mut self, index: i32, value: T) {
         unsafe { T::_ada_array_set(self.data, index, value) }
     }
 
     /// Iterate the elements in Ada index order, yielding for each what [`get`](Self::get) yields:
-    /// a copy for a scalar element, a non-owning view for a record element. This is the iterator
+    /// a copy for a scalar element, a non-owning view for a class element. This is the iterator
     /// backing `for x in &array`.
     pub fn iter(&self) -> Iter<'_, T> {
-        Iter { array: self, front: self.data.begin, back: self.data.end }
+        Iter { array: self, indices: self.begin()..=self.end() }
+    }
+}
+
+impl<T: ClassArrayElement> PolyglotArray<T> {
+    /// Borrow a class instance for in-place updates, or return `None` outside the Ada bounds.
+    pub fn get_mut(&mut self, index: i32) -> Option<T::Mut<'_>> {
+        if !(self.begin()..=self.end()).contains(&index) {
+            return None;
+        }
+        // The returned view borrows this array exclusively.
+        Some(unsafe { T::_ada_array_get_mut(self, index) })
+    }
+
+    /// Borrow each class instance for in-place updates in Ada index order.
+    pub fn iter_mut(&mut self) -> IterMut<'_, T> {
+        let indices = self.begin()..=self.end();
+        IterMut { array: self, indices }
     }
 }
 
@@ -170,49 +203,37 @@ impl<T: PolyglotArrayElement> fmt::Debug for PolyglotArray<T> {
 }
 
 /// Iterator over the elements of a [`PolyglotArray`], created by [`PolyglotArray::iter`] or by
-/// `IntoIterator` on a `&PolyglotArray`. Yields `T::Ref` (a copy for a scalar element, a non-owning
-/// view for a record element) walking the Ada bounds inclusively. `front`/`back` are the next Ada
-/// indices to yield from each end; the iterator is exhausted once `front` passes `back`.
+/// `IntoIterator` on a `&PolyglotArray`. Yields `T::Ref<'a>` (a copy for a scalar element, a non-owning
+/// view for a class element) walking the Ada bounds inclusively.
 pub struct Iter<'a, T: PolyglotArrayElement> {
     array: &'a PolyglotArray<T>,
-    front: i32,
-    back: i32,
+    indices: RangeInclusive<i32>,
 }
 
 impl<'a, T: PolyglotArrayElement> Iterator for Iter<'a, T> {
-    type Item = T::Ref;
+    type Item = T::Ref<'a>;
 
-    fn next(&mut self) -> Option<T::Ref> {
-        if self.front > self.back {
-            return None;
-        }
-        // In bounds by the check above, and the array outlives the iterator (`'a`).
-        let item = unsafe { T::_ada_array_get(self.array.data, self.front) };
-        self.front += 1;
-        Some(item)
+    fn next(&mut self) -> Option<Self::Item> {
+        let index = self.indices.next()?;
+        Some(unsafe { T::_ada_array_get(self.array, index) })
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {
-        let remaining = (self.back - self.front + 1).max(0) as usize;
-        (remaining, Some(remaining))
+        self.indices.size_hint()
     }
 }
 
 impl<'a, T: PolyglotArrayElement> DoubleEndedIterator for Iter<'a, T> {
-    fn next_back(&mut self) -> Option<T::Ref> {
-        if self.front > self.back {
-            return None;
-        }
-        let item = unsafe { T::_ada_array_get(self.array.data, self.back) };
-        self.back -= 1;
-        Some(item)
+    fn next_back(&mut self) -> Option<Self::Item> {
+        let index = self.indices.next_back()?;
+        Some(unsafe { T::_ada_array_get(self.array, index) })
     }
 }
 
 impl<'a, T: PolyglotArrayElement> ExactSizeIterator for Iter<'a, T> {}
 
 impl<'a, T: PolyglotArrayElement> IntoIterator for &'a PolyglotArray<T> {
-    type Item = T::Ref;
+    type Item = T::Ref<'a>;
     type IntoIter = Iter<'a, T>;
 
     fn into_iter(self) -> Iter<'a, T> {
@@ -220,16 +241,56 @@ impl<'a, T: PolyglotArrayElement> IntoIterator for &'a PolyglotArray<T> {
     }
 }
 
+/// Exclusive class views yielded by [`PolyglotArray::iter_mut`]. The range hands out each
+/// index once, even when calls to `next` and `next_back` are interleaved. Views of distinct
+/// elements may therefore remain live together for the duration of the array borrow.
+pub struct IterMut<'a, T: ClassArrayElement> {
+    // Construction requires an exclusive borrow. Only the descriptor is read here.
+    array: &'a PolyglotArray<T>,
+    indices: RangeInclusive<i32>,
+}
+
+impl<'a, T: ClassArrayElement> Iterator for IterMut<'a, T> {
+    type Item = T::Mut<'a>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        let index = self.indices.next()?;
+        Some(unsafe { T::_ada_array_get_mut(self.array, index) })
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        self.indices.size_hint()
+    }
+}
+
+impl<T: ClassArrayElement> DoubleEndedIterator for IterMut<'_, T> {
+    fn next_back(&mut self) -> Option<Self::Item> {
+        let index = self.indices.next_back()?;
+        Some(unsafe { T::_ada_array_get_mut(self.array, index) })
+    }
+}
+
+impl<T: ClassArrayElement> ExactSizeIterator for IterMut<'_, T> {}
+
+impl<'a, T: ClassArrayElement> IntoIterator for &'a mut PolyglotArray<T> {
+    type Item = T::Mut<'a>;
+    type IntoIter = IterMut<'a, T>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter_mut()
+    }
+}
+
 // Bind the fixed entry points the Ada runtime exports for native scalar arrays. The symbol suffix
 // is the Ada type name (short_short = 8-bit int, short = 16-bit int, ..., float = 32-bit float,
 // double = 64-bit float). Reads borrow the element pointer the getter returns; writes go through
-// the setter, the same entry points the record-element impls (arrays.jte) and the other backends
+// the setter, the same entry points the class element implementations (arrays.jte) and the other backends
 // use. The extern declarations are function-local so each element type keeps its own correctly
 // typed signatures.
 macro_rules! impl_native_array_element {
     ($elem:ty, $alloc:ident, $free:ident, $clone:ident, $get:ident, $set:ident) => {
         impl PolyglotArrayElement for $elem {
-            type Ref = $elem;
+            type Ref<'a> = $elem;
 
             unsafe fn _ada_array_alloc(begin: c_int, end: c_int) -> ArrayData {
                 extern "C" {
@@ -252,11 +313,11 @@ macro_rules! impl_native_array_element {
                 $clone(data)
             }
 
-            unsafe fn _ada_array_get(data: ArrayData, index: c_int) -> $elem {
+            unsafe fn _ada_array_get(array: &PolyglotArray<Self>, index: c_int) -> $elem {
                 extern "C" {
                     fn $get(data: ArrayData, index: c_int) -> *mut $elem;
                 }
-                *$get(data, index)
+                *$get(array.data, index)
             }
 
             unsafe fn _ada_array_set(data: ArrayData, index: c_int, value: $elem) {
@@ -355,7 +416,7 @@ impl_native_array_element!(
 // undefined behavior. So the getter reads the byte and converts it to a `bool`, and the setter
 // passes the value back as a `u8` (the `char`-sized boolean ABI the runtime exports).
 impl PolyglotArrayElement for bool {
-    type Ref = bool;
+    type Ref<'a> = bool;
 
     unsafe fn _ada_array_alloc(begin: c_int, end: c_int) -> ArrayData {
         extern "C" {
@@ -382,14 +443,14 @@ impl PolyglotArrayElement for bool {
         gnatpolyglot__ada__arrays__native__boolean_array_clone(data)
     }
 
-    unsafe fn _ada_array_get(data: ArrayData, index: c_int) -> bool {
+    unsafe fn _ada_array_get(array: &PolyglotArray<Self>, index: c_int) -> bool {
         extern "C" {
             fn gnatpolyglot__ada__arrays__native__boolean_array_get(
                 data: ArrayData,
                 index: c_int,
             ) -> *mut u8;
         }
-        *gnatpolyglot__ada__arrays__native__boolean_array_get(data, index) != 0
+        *gnatpolyglot__ada__arrays__native__boolean_array_get(array.data, index) != 0
     }
 
     unsafe fn _ada_array_set(data: ArrayData, index: c_int, value: bool) {

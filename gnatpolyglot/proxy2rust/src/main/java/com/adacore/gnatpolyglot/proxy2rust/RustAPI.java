@@ -28,6 +28,7 @@ import com.adacore.gnatpolyglot.proxy2rust.codegen.RustGenerator;
 import com.adacore.gnatpolyglot.proxy2rust.codegen.TypenameGenerator;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -183,8 +184,8 @@ public class RustAPI extends LanguageAPI {
         // is skipped, rather than letting generation fail partway.
         if (typeExpr.isPointer()) return false;
         // Arrays map to PolyglotArray<E>. A native scalar element is backed by the runtime's
-        // PolyglotArrayElement impls; a record element is backed by a generated impl (see
-        // recordArrayElements). Both are supported; other element kinds are not.
+        // PolyglotArrayElement impls; a class element is backed by a generated impl (see
+        // classArrayElements). Both are supported; other element kinds are not.
         if (typeExpr.isArray()) return isSupportedArrayElement(typeExpr.elementType());
         if (typeExpr.isName()) {
             var typeDecl = context.getTypeDecl(typeExpr.getName());
@@ -210,10 +211,9 @@ public class RustAPI extends LanguageAPI {
     }
 
     /**
-     * Return whether an array element type is a non-virtual record (generated
-     * PolyglotArrayElement).
+     * Return whether an array element type is a non-virtual class (generated PolyglotArrayElement).
      */
-    private boolean isRecordArrayElement(TypeExpr element) {
+    private boolean isClassArrayElement(TypeExpr element) {
         return element.isName()
                 && context.getTypeDecl(element.getName()) instanceof ClassDecl classDecl
                 && classDecl.inheritability != ClassDecl.Inheritability.VIRTUAL;
@@ -224,7 +224,7 @@ public class RustAPI extends LanguageAPI {
      * emit.
      */
     private boolean isSupportedArrayElement(TypeExpr element) {
-        return isNativeArrayElement(element) || isRecordArrayElement(element);
+        return isNativeArrayElement(element) || isClassArrayElement(element);
     }
 
     /** Return whether all parameter and return types of a function are supported. */
@@ -589,7 +589,53 @@ public class RustAPI extends LanguageAPI {
                 .collect(Collectors.toList());
     }
 
-    // ===== Record-element arrays =====
+    // ===== Borrowed class views =====
+
+    /** Methods and synthetic mutable accessors reachable on a class view. */
+    public record ClassViewMembers(
+            List<FunctionDecl> methods, List<FunctionDecl> mutAccessorGetters) {}
+
+    /**
+     * Resolve methods and synthetic accessors together, following child-before-parent method
+     * lookup. Shared methods also reserve their names so a view cannot expose a hidden mutable
+     * parent accessor, or vice versa.
+     */
+    public ClassViewMembers classViewMembers(ClassDecl element) {
+        var names = new HashSet<String>();
+        var methods = new ArrayList<FunctionDecl>();
+        var accessors = new ArrayList<FunctionDecl>();
+        for (var type = element;
+                type != null;
+                type = type.parent == null ? null : (ClassDecl) context.getTypeDecl(type.parent)) {
+            var declared = supportedMethods(getMembers(type));
+            for (var method : declared) {
+                if (names.add(rustFunctionName(method))) methods.add(method);
+            }
+            for (var getter : mutAccessorGetters(declared)) {
+                if (names.add(rustMutAccessorName(getter))) accessors.add(getter);
+            }
+        }
+        return new ClassViewMembers(List.copyOf(methods), List.copyOf(accessors));
+    }
+
+    /** Class types emitted in the binding crate. */
+    public List<ClassDecl> classTypes(List<Module> modules) {
+        return modules.stream()
+                .filter(m -> !isGnatpolyglotModule(m))
+                .flatMap(m -> m.declarations.stream())
+                .filter(ClassDecl.class::isInstance)
+                .map(ClassDecl.class::cast)
+                .filter(c -> c.inheritability != ClassDecl.Inheritability.VIRTUAL)
+                .toList();
+    }
+
+    /** Rust argument names for forwarding a method call through a mutable class view. */
+    public String methodArgumentNames(FunctionDecl method) {
+        return method.type.parameters.stream()
+                .skip(1)
+                .map(p -> p.name.toLower())
+                .collect(Collectors.joining(", "));
+    }
 
     /**
      * The array accessor functions (alloc / clone / free / getter / setter) for arrays whose
@@ -601,11 +647,11 @@ public class RustAPI extends LanguageAPI {
     }
 
     /**
-     * The non-virtual record classes used as an array element type, for which an {@code
+     * The non-virtual classes used as an array element type, for which an {@code
      * PolyglotArrayElement} impl must be generated (see {@code arrays.jte}). gnatpolyglot-internal
      * modules are skipped, since their types are not generated.
      */
-    public List<ClassDecl> recordArrayElements(List<Module> modules) {
+    public List<ClassDecl> classArrayElements(List<Module> modules) {
         var elements = new ArrayList<ClassDecl>();
         for (var module : modules) {
             if (isGnatpolyglotModule(module)) continue;

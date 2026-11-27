@@ -89,8 +89,12 @@ public class ParameterConverter {
 
                 @Override
                 public String classType(TypeExpr type) {
-                    return RustGenerator.cast(
-                            RustGenerator.asPtr(name), RustGenerator.cVoidPtr(refType.isConst()));
+                    if (refType.isConst()) {
+                        return RustGenerator.cast(
+                                RustGenerator.asPtr(name), RustGenerator.cVoidPtr(true));
+                    }
+                    return RustGenerator.asPtr(
+                            "crate::ClassInOut::borrow_class(" + name + ").as_ref()");
                 }
 
                 /**

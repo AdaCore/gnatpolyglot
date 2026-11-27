@@ -74,8 +74,10 @@ Parameters and return values
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 * Scalars are passed and returned by value.
-* Class-typed parameters are passed by reference: ``&Class`` for a constant
-  parameter, ``&mut Class`` for a mutable one.
+* A constant class parameter takes ``&Class``. A mutable class parameter
+  takes ``&mut impl ClassInOut<Class>``. Pass ``&mut instance`` for an owned
+  class instance or ``&mut element`` for a view from an array's ``get_mut`` or
+  ``iter_mut``. Ada updates the class instance in place in each case.
 * For a ``method`` function, the controlling first parameter becomes the
   ``self`` receiver and is dropped from the argument list.
 * Returned class values follow the ownership rules described under
@@ -151,16 +153,24 @@ element type. The supported element types are the native scalar widths
 Indexing uses the Ada-style bounds carried by the proxy (1-based by default,
 but any lower bound is honoured) rather than being rebased to zero:
 
-* ``get(i)`` returns ``Some`` of the element at index ``i`` — a copy for a
-  scalar element, a non-owning view for a record element — or ``None`` when
-  ``i`` is outside the bounds.
+* ``get(i)`` returns ``None`` outside the array bounds. For a valid index,
+  it returns a scalar by copy or a shared ``ArrayElementRef<'_, T>`` for a
+  record. The view borrows the array, so the array must stay alive and cannot
+  be mutably borrowed while the view is in use.
 * ``set(i, value)`` overwrites the element at index ``i``.
+* For record arrays, ``get_mut(i)`` returns an exclusive element view, or
+  ``None`` outside the bounds. Call setters and mutating methods on this view
+  to update the record in place. Use ``for mut instance in &mut array`` or
+  ``array.iter_mut()`` to visit each record with exclusive access.
 * ``begin()`` / ``end()`` give the first and last valid index, ``len()`` the
   element count and ``is_empty()`` whether it has none. Iterate either over a
   ``begin()..=end()`` index range or directly with ``for x in &array`` (or
   ``array.iter()``), which yields the same per-element value as ``get``.
 
 A new array is allocated by passing its bounds to ``PolyglotArray::<T>::new``.
+For class elements, the generated crate exports ``ArrayElementRef<'a, T>``
+and ``ArrayElementMut<'a, T>`` as aliases for ``ClassView<'a, T>`` and
+``ClassViewMut<'a, T>`` respectively.
 Class-typed array parameters are passed by reference — ``&PolyglotArray<T>``
 for a constant parameter, ``&mut PolyglotArray<T>`` for a mutable one — and a
 returned array follows the ownership rules described under `Ownership`_ (an
@@ -301,6 +311,7 @@ Generation produces a complete Cargo crate:
    2rust/src
    2rust/src/lib.rs          # `pub mod` declaration per module
    2rust/src/<module>.rs     # one file per module: enums, structs, impls, free functions
+   2rust/src/class_views.rs  # shared/mutable class views and per-type method forwarding
    2rust/src/arrays.rs       # PolyglotArrayElement impls for record element types (only if any)
 
 Each generated module file contains a private ``ffi`` submodule holding the

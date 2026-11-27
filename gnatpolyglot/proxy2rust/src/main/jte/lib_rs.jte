@@ -8,7 +8,7 @@ Template file to generate the root lib.rs for a Rust binding crate.
 
 @param RustAPI api
 @param Proxy proxy
-@param boolean hasRecordArrays
+@param boolean hasClassArrays
 
 !{
     var userModules = proxy.modules.stream()
@@ -21,11 +21,19 @@ Template file to generate the root lib.rs for a Rust binding crate.
 // crate. The module path is preserved (not flattened), mirroring the C++ gnatpolyglot::ada::*
 // namespaces: a `use <crate>::ada::arrays::PolyglotArray;` then needs no further mention of Ada.
 pub use gnatpolyglot_runtime::ada;
+pub use gnatpolyglot_runtime::ada::classes::ClassInOut;
+
+mod class_views;
+pub use class_views::{ClassView, ClassViewMut};
 
 @for (var module : userModules)
 pub mod ${api.rustModuleName(module)};
 @endfor
-@if (hasRecordArrays)
-// PolyglotArrayElement impls for record element types (see arrays.rs).
+@if (hasClassArrays)
+// PolyglotArrayElement impls for class element types (see arrays.rs).
 mod arrays;
+/// Shared access to a class instance stored in an Ada array.
+pub type ArrayElementRef<'a, T> = ClassView<'a, T>;
+/// Exclusive access to a class instance stored in an Ada array.
+pub type ArrayElementMut<'a, T> = ClassViewMut<'a, T>;
 @endif

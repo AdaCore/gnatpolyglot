@@ -27,4 +27,8 @@ package Test is
    procedure P_Root (R: Root'Class);
    procedure P2_Root (R: Root'Class; R2: Rec);
 
+   procedure Set_A (Value : Integer; R : in out Root'Class);
+
+   type Child_Array is array (Positive range <>) of Child;
+
 end Test;
