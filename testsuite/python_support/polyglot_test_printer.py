@@ -49,27 +49,30 @@ out_lib = compile_lib(
     deps = proxy_lib,
 )
 
-print("Compiling test main program...")
-main = compile_main(
-    pcfg.output_lang,
-    pcfg.test_file,
-    output_proxy_location,
-    input_proxy_location,
-    scfg.input_lib_name,
-    pcfg.cflags,
-    pcfg.ldflags,
-    [*proxy_lib, *out_lib]
+main_args = dict(
+    output_lang=pcfg.output_lang,
+    output_proxy=output_proxy_location,
+    input_proxy=input_proxy_location,
+    input_lib=scfg.input_lib_name,
+    cflags=pcfg.cflags,
+    ldflags=pcfg.ldflags,
+    deps=[*proxy_lib, *out_lib],
 )
+for source in pcfg.compile_fail:
+    compile_main(test_file=source, expect_failure=True, **main_args)
+if pcfg.test_file is not None:
+    print("Compiling test main program...")
+    main = compile_main(test_file=pcfg.test_file, **main_args)
 
-print("Running test main program...")
-print()
+    print("Running test main program...")
+    print()
 
-main_argv = main.exec_cmd
-if "--enable-valgrind" in sys.argv:
-    main_argv = valgrind_cmd(pcfg.output_lang, main_argv)
-for k, v in main.exec_env.items():
-    add_path(env, k, v)
-run(main_argv, env)
+    main_argv = main.exec_cmd
+    if "--enable-valgrind" in sys.argv:
+        main_argv = valgrind_cmd(pcfg.output_lang, main_argv)
+    for k, v in main.exec_env.items():
+        add_path(env, k, v)
+    run(main_argv, env)
 
 print()
 print("Done.")
