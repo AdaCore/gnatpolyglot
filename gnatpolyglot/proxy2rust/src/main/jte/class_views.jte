@@ -15,6 +15,8 @@ use std::marker::PhantomData;
 use std::mem::ManuallyDrop;
 
 /// Shared access to a class instance whose storage belongs to another object.
+/// Class field getters preserve the original owner's borrow, so their results can
+/// outlive this view. The owner must stay alive and shared for the duration of use.
 pub struct ClassView<'a, T> {
     pub(crate) element: ManuallyDrop<T>,
     pub(crate) _borrow: PhantomData<&'a T>,
@@ -40,6 +42,7 @@ impl<T> std::ops::Deref for ClassView<'_, T> {
 }
 
 /// Exclusive access to a class instance borrowed from an Ada object.
+/// Nested field views reborrow this view and must not outlive it.
 pub struct ClassViewMut<'a, T> {
     pub(crate) element: ManuallyDrop<T>,
     pub(crate) _borrow: PhantomData<&'a mut T>,
@@ -64,6 +67,20 @@ impl<T, R: ClassInOut<T>> ClassInOut<T> for ClassViewMut<'_, R> {
 @for (var classDecl : classes)
 !{var elementPath = api.rustTypePath(classDecl.name);}
 !{var members = api.classViewMembers(classDecl);}
+impl<'a> ClassView<'a, ${elementPath}> {
+@for (var getter : members.methods())
+@if (api.isClassGetter(getter) && getter.type.parameters.get(0).type.isConst())
+    pub fn ${api.rustFunctionName(getter)}(&self)${api.classViewReturnTypeSuffix(getter, "'a")} {
+        let child = ${api.rustTypePath(getter.role.type.getName())}::${api.rustFunctionName(getter)}(&self.element);
+        // Embedded fields share the original owner's Ada storage. Transfer the handle
+        // while preserving that owner's borrow, independently of this view's lifetime.
+        ClassView { element: child.element, _borrow: PhantomData }
+    }
+
+@endif
+@endfor
+}
+
 impl ClassViewMut<'_, ${elementPath}> {
 @for (var method : members.methods())
 @if (!method.type.parameters.get(0).type.isConst())

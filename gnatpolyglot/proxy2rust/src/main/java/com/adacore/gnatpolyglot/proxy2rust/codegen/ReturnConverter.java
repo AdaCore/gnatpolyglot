@@ -28,6 +28,17 @@ public class ReturnConverter {
         return new WrapReturnWorker(rawCall, owner).apply(returnType);
     }
 
+    /** Wrap an embedded class instance in a view borrowed from the getter's receiver. */
+    public String classFieldExpr(String rawCall, TypeExpr type, boolean mutable) {
+        var handle = RustGenerator.wrapPointer(api.safeTypename(type), rawCall);
+        if (mutable) {
+            return "crate::ClassViewMut { element: "
+                    + RustGenerator.manuallyDropNew(handle)
+                    + ", _borrow: std::marker::PhantomData }";
+        }
+        return "crate::ClassView::new(self, " + handle + ")";
+    }
+
     private class WrapReturnWorker implements RustTypeWorker<String> {
 
         private final String rawCall;

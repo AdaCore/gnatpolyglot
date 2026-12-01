@@ -393,6 +393,9 @@ public class RustAPI extends LanguageAPI {
     /** Return the Rust return-type suffix for the safe wrapper (e.g. " -> Pair" or ""). */
     public String rustReturnTypeSuffix(FunctionDecl functionDecl) {
         if (returnsVoid(functionDecl.type)) return "";
+        if (isClassGetter(functionDecl)) {
+            return classViewReturnTypeSuffix(functionDecl, "'_");
+        }
         return " -> " + rustReturnType(functionDecl.type.returnType, functionDecl.type.returnOwner);
     }
 
@@ -488,6 +491,10 @@ public class RustAPI extends LanguageAPI {
     /** Return the full expression for a member function's FFI call, including return conversion. */
     public String memberFfiCallExpr(FunctionDecl func) {
         var rawCall = RustGenerator.ffiCall(func.symbol, memberCallArguments(func));
+        if (isClassGetter(func)) {
+            return returnConverter.classFieldExpr(
+                    rawCall, func.type.returnType.referencedType(), false);
+        }
         return returnConverter.wrapReturn(rawCall, func.type.returnType, func.type.returnOwner);
     }
 
@@ -496,15 +503,32 @@ public class RustAPI extends LanguageAPI {
     /**
      * Whether a method is a field getter that should also expose a {@code _mut} accessor. The plain
      * getter returns a scalar/enum by copy; the {@code _mut} accessor hands out a real {@code &mut}
-     * reference for in-place mutation. (Class fields are reached through their {@code ManuallyDrop}
-     * view instead, so they are excluded.)
+     * reference for in-place mutation. Class fields expose a lifetime-bound mutable view.
      */
     public boolean hasMutAccessor(FunctionDecl func) {
         if (func.role == null || func.role.kind != Role.RoleKind.GETTER) return false;
         var returnType = func.type.returnType;
         return returnType.isReference()
                 && !returnType.isConst()
-                && context.isNativeScalar(returnType.referencedType());
+                && (context.isNativeScalar(returnType.referencedType()) || isClassGetter(func));
+    }
+
+    /** A getter whose returned reference designates an embedded class instance. */
+    public boolean isClassGetter(FunctionDecl func) {
+        if (func.role == null || func.role.kind != Role.RoleKind.GETTER) return false;
+        var type = func.type.returnType;
+        return type.isReference()
+                && type.referencedType().isName()
+                && context.getTypeDecl(type.referencedType().getName()) instanceof ClassDecl;
+    }
+
+    /** Return-type suffix of a shared class field view with the given borrow lifetime. */
+    public String classViewReturnTypeSuffix(FunctionDecl getter, String lifetime) {
+        return " -> crate::ClassView<"
+                + lifetime
+                + ", "
+                + safeTypename(getter.type.returnType.referencedType())
+                + ">";
     }
 
     /** Among the given methods, the getters that also get a {@code _mut} accessor. */
@@ -517,15 +541,22 @@ public class RustAPI extends LanguageAPI {
         return rustFunctionName(getter) + "_mut";
     }
 
-    /** Return-type suffix of a {@code _mut} accessor, e.g. {@code " -> &mut i32"}. */
+    /** Return-type suffix of a mutable scalar reference or class field view. */
     public String mutAccessorReturnTypeSuffix(FunctionDecl getter) {
         var pointee = rustParamType(getter.type.returnType.referencedType());
+        if (isClassGetter(getter)) {
+            return " -> crate::ClassViewMut<'_, " + pointee + ">";
+        }
         return " -> " + RustGenerator.reference(false, pointee);
     }
 
     /** Body expression of a {@code _mut} accessor: a {@code &mut} reference into the field. */
     public String mutAccessorExpr(FunctionDecl getter) {
         var rawCall = RustGenerator.ffiCall(getter.symbol, memberCallArguments(getter));
+        if (isClassGetter(getter)) {
+            return returnConverter.classFieldExpr(
+                    rawCall, getter.type.returnType.referencedType(), true);
+        }
         return returnConverter.mutAccessorExpr(rawCall, getter.type.returnType.referencedType());
     }
 

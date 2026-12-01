@@ -75,9 +75,10 @@ Parameters and return values
 
 * Scalars are passed and returned by value.
 * A constant class parameter takes ``&Class``. A mutable class parameter
-  takes ``&mut impl ClassInOut<Class>``. Pass ``&mut instance`` for an owned
-  class instance or ``&mut element`` for a view from an array's ``get_mut`` or
-  ``iter_mut``. Ada updates the class instance in place in each case.
+  takes ``&mut impl ClassInOut<Class>``, which accepts both ``&mut instance``
+  for an owned class instance or ``&mut element`` for a view from a field's
+  mutable getter, an array's ``get_mut`` or ``iter_mut``. Ada updates the
+  class instance in place in each case.
 * For a ``method`` function, the controlling first parameter becomes the
   ``self`` receiver and is dropped from the argument list.
 * Returned class values follow the ownership rules described under
@@ -252,26 +253,79 @@ Constructors and methods are emitted as inherent functions:
   receiver.
 * For a scalar field, the getter returns a copy, while a companion ``_mut``
   accessor hands out a real ``&mut`` reference into the object.
+* For a class-valued field, ``get_child()`` returns a shared
+  ``ClassView<'_, Child>``. Use ``get_child_mut()`` for a
+  ``ClassViewMut<'_, Child>`` that supports setters, mutating methods,
+  and Ada ``in out`` parameters. Each view borrows its parent, including
+  through nested class instances and array elements.
+
+These getters let you read and modify fields without writing ``unsafe``
+code. The compiler checks that a field view cannot be used after its parent
+is dropped, and rejects conflicting access to the parent while its fields
+are borrowed.
+
+Use shared getters to read class-valued fields. Getters can be chained,
+and their results can be kept for later use:
 
 .. code:: rust
 
    use test::test as pkg;
 
-   let mut v = pkg::Value::new(10);
-   println!("v = {}", v.get_v());   // copy
-   *v.get_v_mut() = 20;             // mutate in place
-   println!("v = {}", v.get_v());
+   let mut parent = pkg::Nested::new(&pkg::init_pair(3, 4));
+   let child = parent.get_contents().get_v_1();
+   println!("{}", child.get_v());
+
+Keep the parent alive while using these views, and finish using them
+before modifying the parent.
+
+Use ``_mut`` getters to modify a field in place. You can chain getters
+when performing an update within the same statement:
+
+.. code:: rust
+
+   parent.get_contents_mut().get_v_1_mut().set_v(5);
+
+To keep a nested mutable view for later use, bind the intermediate views
+to local variables:
+
+.. code:: rust
+
+   let mut contents = parent.get_contents_mut();
+   let mut child = contents.get_v_1_mut();
+   child.set_v(6);
+
+Finish using a mutable field view before accessing its parent again.
+This also applies when accessing a different field of the same parent:
+update distinct fields sequentially.
+
+.. code:: rust
+
+   let mut pair = pkg::init_pair(3, 4);
+   pair.get_v_1_mut().set_v(5);
+   pair.get_v_2_mut().set_v(6);
+
+For scalar fields, read the value with the ordinary getter and assign
+through the ``_mut`` getter:
+
+.. code:: rust
+
+   let mut value = pkg::Value::new(10);
+   println!("{}", value.get_v());
+   *value.get_v_mut() = 20;
 
 Ownership
 ~~~~~~~~~
 
-Whether a wrapper frees its underlying object is governed by two things:
+Whether a wrapper frees its underlying object follows these rules:
 
 * **Per type.** A class that has a destructor gets an ``impl Drop`` calling the
   free function exposed by the proxy, so an owned value frees the object at end
   of scope. A
   class that has a copy function gets an ``impl Clone``.
-* **Per returned value.** When a value is returned, the proxy's ownership
+* **Borrowed class fields and elements.** Class views keep their parent
+  borrowed for the duration of their use. Dropping a view leaves the embedded
+  class instance owned by its parent.
+* **General function returns.** The proxy's ownership
   annotation decides whether the returned wrapper owns the object. A value
   returned with ``STATIC`` ownership — and any class returned *by reference* —
   is wrapped in ``std::mem::ManuallyDrop`` so dropping it never frees the
