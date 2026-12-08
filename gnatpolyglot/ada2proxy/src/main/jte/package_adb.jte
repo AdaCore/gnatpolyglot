@@ -45,7 +45,7 @@ with GNATpolyglot.Ada.Strings;
 
 with ${pack.getWithPackage()};
 
-@for(var necessaryWith : WithCollector.getIncludes(pack, api))
+@for(var necessaryWith : WithCollector.getIncludes(pack, api, false))
    with ${necessaryWith}; use ${necessaryWith};
 @endfor
 

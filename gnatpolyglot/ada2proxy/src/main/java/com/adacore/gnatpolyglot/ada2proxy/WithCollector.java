@@ -38,8 +38,11 @@ public class WithCollector {
 
         AdaAPI api;
 
-        public Visitor(AdaAPI api) {
+        boolean forSpec;
+
+        public Visitor(AdaAPI api, boolean forSpec) {
             this.api = api;
+            this.forSpec = forSpec;
         }
 
         /**
@@ -60,10 +63,10 @@ public class WithCollector {
             if (decl instanceof Libadalang.PackageRenamingDecl pack)
                 includeDeclWithProxy(pack.pRenamedPackage());
             else if (decl instanceof Libadalang.BasePackageDecl pack) {
-                units.add(Package.getProxyUnitName(pack));
+                if (!forSpec) units.add(Package.getProxyUnitName(pack));
                 units.add(Package.getWithPackageName(pack));
             } else if (decl instanceof Libadalang.GenericPackageDecl pack) {
-                units.add(Package.getProxyUnitName(pack.fPackageDecl()));
+                if (!forSpec) units.add(Package.getProxyUnitName(pack.fPackageDecl()));
                 units.add(Package.getWithPackageName(pack.fPackageDecl()));
             } else includeDeclWithProxy(decl.pParentBasicDecl());
         }
@@ -206,8 +209,8 @@ public class WithCollector {
      * Collect the list of all package names that are necessary to with for generating the input
      * proxy package.
      */
-    public static List<String> getIncludes(Package pack, AdaAPI api) {
-        Visitor visitor = new Visitor(api);
+    public static List<String> getIncludes(Package pack, AdaAPI api, boolean forSpec) {
+        Visitor visitor = new Visitor(api, forSpec);
         visitor.visit(pack);
         visitor.units.remove(pack.getProxyUnitName());
         return visitor.units.stream().sorted().toList();
