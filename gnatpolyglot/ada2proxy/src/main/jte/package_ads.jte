@@ -31,7 +31,7 @@ with System;
 
 with GNATpolyglot.Ada.Arrays;
 with GNATpolyglot.Ada.Strings;
-@for(var necessaryWith : WithCollector.getIncludes(pack, api))
+@for(var necessaryWith : WithCollector.getIncludes(pack, api, true))
    with ${necessaryWith};
 @endfor
 
