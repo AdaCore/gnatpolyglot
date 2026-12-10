@@ -11,7 +11,7 @@ def get_docstrings(filename: Path):
     print(f"{'=' * len(filename.as_posix())}=")
     print(f"{filename.as_posix()}:")
     with open(filename) as f:
-        lines = [l.strip() for l in f.readlines()]
+        lines = [line.strip() for line in f.readlines()]
         i = 0
         while i < len(lines):
             if lines[i].startswith("/**"):

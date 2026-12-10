@@ -1,0 +1,3 @@
+[flake8]
+# Match the line length used by Black
+max-line-length = 88

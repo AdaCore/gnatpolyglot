@@ -1,7 +1,6 @@
 #! /usr/bin/env python
 
 import os
-from os.path import isdir
 import sys
 
 import tempfile
@@ -14,7 +13,7 @@ from drivers import (
     python_driver,
     scan2proxy_driver,
 )
-from python_support.utils import add_path, run_setup, run
+from python_support.utils import run_setup, run
 
 
 class GNATpolyglotTestsuite(Testsuite):

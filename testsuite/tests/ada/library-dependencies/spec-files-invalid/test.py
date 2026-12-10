@@ -4,7 +4,7 @@ However, the project file is the one for lib_2.gpr, thus the source file
 lib_3.ads will not be found. Polyglot should emit a proper error for that.
 """
 
-from utils import run_polyglot, list_generated_sources
+from utils import run_polyglot
 
 
 run_polyglot(

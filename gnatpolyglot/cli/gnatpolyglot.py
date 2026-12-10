@@ -15,7 +15,7 @@ if __name__ == "__main__":
     java = os.path.join(graal_home, "bin", "java.exe" if os.name == "nt" else "java")
 
     target_dir = os.path.join(os.path.dirname(os.path.realpath(__file__)), "target")
-    class_path = os.path.join(target_dir, f"cli.jar")
+    class_path = os.path.join(target_dir, "cli.jar")
 
     java_library_path = os.environ.get(
         "PATH" if os.name == "nt" else "LD_LIBRARY_PATH", ""
@@ -29,7 +29,7 @@ if __name__ == "__main__":
             "--enable-native-access=ALL-UNNAMED",
             "--sun-misc-unsafe-memory-access=allow",
             f"-Djava.library.path={java_library_path}",
-            f"com.adacore.gnatpolyglot.cli.GNATpolyglotMain",
+            "com.adacore.gnatpolyglot.cli.GNATpolyglotMain",
             *sys.argv[1:],
         ]
     )

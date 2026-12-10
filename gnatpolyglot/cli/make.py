@@ -45,7 +45,7 @@ if __name__ == "__main__":
     # Get the GraalVM installation
     try:
         graal_home = os.environ["GRAAL_HOME"]
-    except:
+    except Exception:
         raise RuntimeError(
             "Define the 'GRAAL_HOME' environment variable to your local "
             "GraalVM installation directory"
@@ -129,7 +129,7 @@ if __name__ == "__main__":
             )
 
     final_cmd = cmd + [
-        f"com.adacore.gnatpolyglot.cli.GNATpolyglotMain",
+        "com.adacore.gnatpolyglot.cli.GNATpolyglotMain",
         P.join(BIN_DIR, "gnatpolyglot"),
     ]
 

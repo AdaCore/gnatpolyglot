@@ -3,7 +3,7 @@ Check that passing a parent directory using a relative path works as
 as expected in the various polyglot's subcommands.
 """
 
-from utils import run_polyglot, list_generated_sources
+from utils import run_polyglot
 
 import os
 import os.path

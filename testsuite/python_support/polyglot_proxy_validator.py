@@ -1,5 +1,4 @@
 import os
-from subprocess import CalledProcessError
 import sys
 
 from utils import run_proxy_validator

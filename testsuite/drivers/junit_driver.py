@@ -42,12 +42,12 @@ class JunitDriver(ClassicTestDriver):
             "-f",
             self.gnatpolyglot_java_root_dir,
             # Do not print the summary.
-            f"-DprintSummary=false",
+            "-DprintSummary=false",
             # Custom argument to change Surefire's report directory.
             f"-Dmaven.surefire.reportsDirectory={self.results_dir}",
             # If a test fails, maven will exit with != 0, ending the
             # current test and preventing the analysis of the test results.
-            f"-Dmaven.test.failure.ignore=true",
+            "-Dmaven.test.failure.ignore=true",
         ]
 
         if self.env.options.maven_local_repo is not None:

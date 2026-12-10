@@ -148,7 +148,8 @@ class CompilationResult:
 
 def print_rust_compile_errors(crate: Path, source: Path, output: str) -> None:
     """
-    Print actual Rust error codes and their primary source files for baseline comparison.
+    Print actual Rust error codes and their primary source files for baseline
+    comparison.
     """
     compiled_source = (crate / "src" / "main.rs").resolve()
 

@@ -2,8 +2,6 @@
 Test basic commands of the GNATpolyglot's CLI.
 """
 
-import os
-
 from utils import run_polyglot
 
 

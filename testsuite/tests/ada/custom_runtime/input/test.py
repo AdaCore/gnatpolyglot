@@ -2,7 +2,7 @@ import subprocess
 import sys
 import os
 import json
-from utils import run, compile_lib
+from utils import compile_lib
 
 # Compile the custom Ada runtime
 compile_lib("ada", os.path.join("rts-custom", "adainclude", "libada.gpr"), ["-gnatws"])

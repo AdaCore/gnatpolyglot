@@ -7,7 +7,7 @@ generated Ada and C++ sources.
 import os
 from pathlib import Path
 
-from utils import run_polyglot, list_generated_sources
+from utils import run_polyglot
 
 
 SRC_EXTENSIONS = ["ads", "adb", "h", "c", "hpp", "cpp", "java"]
@@ -54,6 +54,6 @@ for s in all_sources:
     print(f"  - {s.as_posix()}:")
     with open(s, "r") as f:
         lines = f.read().splitlines()
-        content = [l for l in lines if l]
-        for l in content[:header_line_count]:
-            print(f"    {l}")
+        content = [line for line in lines if line]
+        for line in content[:header_line_count]:
+            print(f"    {line}")

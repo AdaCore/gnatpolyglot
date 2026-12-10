@@ -1,7 +1,4 @@
 import os
-import subprocess
-import sys
-import yaml
 
 from e3.fs import mkdir
 
