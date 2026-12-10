@@ -116,6 +116,10 @@
               <include>proxy2rust/src/*/java/**/*.java</include>
             </includes>
 
+            <licenseHeader>
+              <file>${project.basedir}${file.separator}java_license_header</file>
+            </licenseHeader>
+
             <prettier>
               <npmInstallCache>${config.npmInstallCache}</npmInstallCache>
               <nodeExecutable>${config.node}</nodeExecutable>
