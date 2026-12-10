@@ -68,40 +68,41 @@ public class GetterReturnConverter {
         @Override
         public String arrayType(BaseTypeDecl type) {
             return new StringBuilder("return ")
-                    .append(AdaGenerator.makePolyglotArray(component, false))
-                    .toString();
+                .append(AdaGenerator.makePolyglotArray(component, false))
+                .toString();
         }
 
         @Override
         public String arrayAccessType(BaseTypeDecl type) {
             return new StringBuilder("return ")
-                    .append(
-                            AdaGenerator.makeConditionalExpr(
-                                    AdaGenerator.makeCall(
-                                            type.pParentBasicDecl()
-                                                    .pFullyQualifiedName()
-                                                    .concat(".\"=\""),
-                                            List.of(component, "null")),
-                                    "(1, 0, System.Null_Address)",
-                                    AdaGenerator.makePolyglotArray(component, true)))
-                    .toString();
+                .append(
+                    AdaGenerator.makeConditionalExpr(
+                        AdaGenerator.makeCall(
+                            type.pParentBasicDecl().pFullyQualifiedName().concat(".\"=\""),
+                            List.of(component, "null")
+                        ),
+                        "(1, 0, System.Null_Address)",
+                        AdaGenerator.makePolyglotArray(component, true)
+                    )
+                )
+                .toString();
         }
 
         @Override
         public String accessType(BaseTypeDecl type) {
             return new StringBuilder("return ")
-                    .append(AdaGenerator.makeCall("Return_Type_Converter", List.of(component)))
-                    .toString();
+                .append(AdaGenerator.makeCall("Return_Type_Converter", List.of(component)))
+                .toString();
         }
 
         @Override
         public String subpAccessType(BaseTypeDecl type) {
             return new StringBuilder("return (")
-                    .append(Callback.callbackCFQN(type))
-                    .append("'Address, ")
-                    .append(AdaGenerator.makeCall("Return_Type_Converter", List.of(component)))
-                    .append(", System.Null_Address)")
-                    .toString();
+                .append(Callback.callbackCFQN(type))
+                .append("'Address, ")
+                .append(AdaGenerator.makeCall("Return_Type_Converter", List.of(component)))
+                .append(", System.Null_Address)")
+                .toString();
         }
     }
 

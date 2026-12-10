@@ -91,57 +91,57 @@ public class RustAPI extends LanguageAPI {
         return module.name.names.get(0).equals(Name.fromLower("gnatpolyglot"));
     }
 
-    private static final Set<String> RUST_KEYWORDS =
-            Set.of(
-                    "abstract",
-                    "as",
-                    "async",
-                    "await",
-                    "become",
-                    "box",
-                    "break",
-                    "const",
-                    "continue",
-                    "crate",
-                    "do",
-                    "dyn",
-                    "else",
-                    "enum",
-                    "extern",
-                    "false",
-                    "final",
-                    "fn",
-                    "for",
-                    "if",
-                    "impl",
-                    "in",
-                    "let",
-                    "loop",
-                    "match",
-                    "mod",
-                    "move",
-                    "mut",
-                    "override",
-                    "priv",
-                    "pub",
-                    "ref",
-                    "return",
-                    "self",
-                    "static",
-                    "struct",
-                    "super",
-                    "trait",
-                    "true",
-                    "try",
-                    "type",
-                    "typeof",
-                    "unsafe",
-                    "unsized",
-                    "use",
-                    "virtual",
-                    "where",
-                    "while",
-                    "yield");
+    private static final Set<String> RUST_KEYWORDS = Set.of(
+        "abstract",
+        "as",
+        "async",
+        "await",
+        "become",
+        "box",
+        "break",
+        "const",
+        "continue",
+        "crate",
+        "do",
+        "dyn",
+        "else",
+        "enum",
+        "extern",
+        "false",
+        "final",
+        "fn",
+        "for",
+        "if",
+        "impl",
+        "in",
+        "let",
+        "loop",
+        "match",
+        "mod",
+        "move",
+        "mut",
+        "override",
+        "priv",
+        "pub",
+        "ref",
+        "return",
+        "self",
+        "static",
+        "struct",
+        "super",
+        "trait",
+        "true",
+        "try",
+        "type",
+        "typeof",
+        "unsafe",
+        "unsized",
+        "use",
+        "virtual",
+        "where",
+        "while",
+        "yield"
+    );
 
     /** Escape a Rust identifier that clashes with a reserved keyword using r# raw syntax. */
     public String rustEscape(String name) {
@@ -169,9 +169,12 @@ public class RustAPI extends LanguageAPI {
 
     /** Return whether the function returns void. */
     public boolean returnsVoid(FunctionTypeExpr functionType) {
-        return functionType.returnType.isName()
-                && context.getTypeDecl(functionType.returnType.getName())
-                        .equals(NativeType.VOID.declaration);
+        return (
+            functionType.returnType.isName()
+            && context
+                .getTypeDecl(functionType.returnType.getName())
+                .equals(NativeType.VOID.declaration)
+        );
     }
 
     // ===== Support checks =====
@@ -205,18 +208,22 @@ public class RustAPI extends LanguageAPI {
      * by the frontend before reaching here, so STRING is the only exclusion.
      */
     private boolean isNativeArrayElement(TypeExpr element) {
-        return element.isName()
-                && context.getTypeDecl(element.getName()) instanceof NativeTypeDecl nativeDecl
-                && nativeDecl.nativeType != NativeType.STRING;
+        return (
+            element.isName()
+            && context.getTypeDecl(element.getName()) instanceof NativeTypeDecl nativeDecl
+            && nativeDecl.nativeType != NativeType.STRING
+        );
     }
 
     /**
      * Return whether an array element type is a non-virtual class (generated PolyglotArrayElement).
      */
     private boolean isClassArrayElement(TypeExpr element) {
-        return element.isName()
-                && context.getTypeDecl(element.getName()) instanceof ClassDecl classDecl
-                && classDecl.inheritability != ClassDecl.Inheritability.VIRTUAL;
+        return (
+            element.isName()
+            && context.getTypeDecl(element.getName()) instanceof ClassDecl classDecl
+            && classDecl.inheritability != ClassDecl.Inheritability.VIRTUAL
+        );
     }
 
     /**
@@ -295,7 +302,8 @@ public class RustAPI extends LanguageAPI {
             case FLOAT32 -> "f32";
             case FLOAT64 -> "f64";
             default -> throw new UnsupportedOperationException(
-                    nativeType.toString() + " is not yet supported in proxy2rust");
+                nativeType.toString() + " is not yet supported in proxy2rust"
+            );
         };
     }
 
@@ -303,8 +311,10 @@ public class RustAPI extends LanguageAPI {
 
     /** Return whether a function is a class method (has implicit self), i.e. role <= DESTRUCT. */
     public boolean isMethod(FunctionDecl functionDecl) {
-        return functionDecl.role != null
-                && functionDecl.role.kind.compareTo(Role.RoleKind.DESTRUCT) <= 0;
+        return (
+            functionDecl.role != null
+            && functionDecl.role.kind.compareTo(Role.RoleKind.DESTRUCT) <= 0
+        );
     }
 
     /**
@@ -371,22 +381,22 @@ public class RustAPI extends LanguageAPI {
 
     /** Free functions of a module that get safe wrappers, with overload names disambiguated. */
     public List<FunctionDecl> moduleFreeFunctions(Module module) {
-        var functions =
-                module.declarations.stream()
-                        .filter(FunctionDecl.class::isInstance)
-                        .map(FunctionDecl.class::cast)
-                        .filter(f -> f.role == null)
-                        .filter(this::isFunctionSupported)
-                        .collect(Collectors.toList());
+        var functions = module.declarations
+            .stream()
+            .filter(FunctionDecl.class::isInstance)
+            .map(FunctionDecl.class::cast)
+            .filter(f -> f.role == null)
+            .filter(this::isFunctionSupported)
+            .collect(Collectors.toList());
         return assignNames(functions);
     }
 
     /** Member functions of a class that get safe methods, with overload names disambiguated. */
     public List<FunctionDecl> supportedMethods(FunctionMembersEntry members) {
-        var functions =
-                members.memberFunctions.stream()
-                        .filter(this::isFunctionSupported)
-                        .collect(Collectors.toList());
+        var functions = members.memberFunctions
+            .stream()
+            .filter(this::isFunctionSupported)
+            .collect(Collectors.toList());
         return assignNames(functions);
     }
 
@@ -412,9 +422,10 @@ public class RustAPI extends LanguageAPI {
 
     /** Return the comma-separated Rust parameter list for the FFI declaration (all params). */
     public String ffiParameters(FunctionDecl functionDecl) {
-        return functionDecl.type.parameters.stream()
-                .map(p -> safeFfiParamName(p.name) + ": " + ffiTypename(p.type))
-                .collect(Collectors.joining(", "));
+        return functionDecl.type.parameters
+            .stream()
+            .map(p -> safeFfiParamName(p.name) + ": " + ffiTypename(p.type))
+            .collect(Collectors.joining(", "));
     }
 
     /**
@@ -422,10 +433,11 @@ public class RustAPI extends LanguageAPI {
      * parameter (self) for member functions (role <= DESTRUCT).
      */
     public String rustParameters(FunctionDecl functionDecl) {
-        return functionDecl.type.parameters.stream()
-                .skip(isMethod(functionDecl) ? 1 : 0)
-                .map(p -> p.name.toLower() + ": " + rustParamType(p.type))
-                .collect(Collectors.joining(", "));
+        return functionDecl.type.parameters
+            .stream()
+            .skip(isMethod(functionDecl) ? 1 : 0)
+            .map(p -> p.name.toLower() + ": " + rustParamType(p.type))
+            .collect(Collectors.joining(", "));
     }
 
     // ===== Call argument generation =====
@@ -437,10 +449,11 @@ public class RustAPI extends LanguageAPI {
 
     /** Return the comma-separated call arguments for a function (skips self for member methods). */
     public String callArguments(FunctionDecl functionDecl) {
-        return functionDecl.type.parameters.stream()
-                .skip(isMethod(functionDecl) ? 1 : 0)
-                .map(this::callArg)
-                .collect(Collectors.joining(", "));
+        return functionDecl.type.parameters
+            .stream()
+            .skip(isMethod(functionDecl) ? 1 : 0)
+            .map(this::callArg)
+            .collect(Collectors.joining(", "));
     }
 
     /** Return the full expression for a free function's FFI call, including return conversion. */
@@ -480,11 +493,11 @@ public class RustAPI extends LanguageAPI {
     /** Return the comma-separated FFI call arguments for a member function (self + others). */
     public String memberCallArguments(FunctionDecl func) {
         var selfArg = selfCallArg(func);
-        var otherArgs =
-                func.type.parameters.stream()
-                        .skip(1)
-                        .map(this::callArg)
-                        .collect(Collectors.joining(", "));
+        var otherArgs = func.type.parameters
+            .stream()
+            .skip(1)
+            .map(this::callArg)
+            .collect(Collectors.joining(", "));
         return otherArgs.isEmpty() ? selfArg : selfArg + ", " + otherArgs;
     }
 
@@ -493,7 +506,10 @@ public class RustAPI extends LanguageAPI {
         var rawCall = RustGenerator.ffiCall(func.symbol, memberCallArguments(func));
         if (isClassGetter(func)) {
             return returnConverter.classFieldExpr(
-                    rawCall, func.type.returnType.referencedType(), false);
+                rawCall,
+                func.type.returnType.referencedType(),
+                false
+            );
         }
         return returnConverter.wrapReturn(rawCall, func.type.returnType, func.type.returnOwner);
     }
@@ -508,27 +524,33 @@ public class RustAPI extends LanguageAPI {
     public boolean hasMutAccessor(FunctionDecl func) {
         if (func.role == null || func.role.kind != Role.RoleKind.GETTER) return false;
         var returnType = func.type.returnType;
-        return returnType.isReference()
-                && !returnType.isConst()
-                && (context.isNativeScalar(returnType.referencedType()) || isClassGetter(func));
+        return (
+            returnType.isReference()
+            && !returnType.isConst()
+            && (context.isNativeScalar(returnType.referencedType()) || isClassGetter(func))
+        );
     }
 
     /** A getter whose returned reference designates an embedded class instance. */
     public boolean isClassGetter(FunctionDecl func) {
         if (func.role == null || func.role.kind != Role.RoleKind.GETTER) return false;
         var type = func.type.returnType;
-        return type.isReference()
-                && type.referencedType().isName()
-                && context.getTypeDecl(type.referencedType().getName()) instanceof ClassDecl;
+        return (
+            type.isReference()
+            && type.referencedType().isName()
+            && context.getTypeDecl(type.referencedType().getName()) instanceof ClassDecl
+        );
     }
 
     /** Return-type suffix of a shared class field view with the given borrow lifetime. */
     public String classViewReturnTypeSuffix(FunctionDecl getter, String lifetime) {
-        return " -> crate::ClassView<"
-                + lifetime
-                + ", "
-                + safeTypename(getter.type.returnType.referencedType())
-                + ">";
+        return (
+            " -> crate::ClassView<"
+            + lifetime
+            + ", "
+            + safeTypename(getter.type.returnType.referencedType())
+            + ">"
+        );
     }
 
     /** Among the given methods, the getters that also get a {@code _mut} accessor. */
@@ -555,7 +577,10 @@ public class RustAPI extends LanguageAPI {
         var rawCall = RustGenerator.ffiCall(getter.symbol, memberCallArguments(getter));
         if (isClassGetter(getter)) {
             return returnConverter.classFieldExpr(
-                    rawCall, getter.type.returnType.referencedType(), true);
+                rawCall,
+                getter.type.returnType.referencedType(),
+                true
+            );
         }
         return returnConverter.mutAccessorExpr(rawCall, getter.type.returnType.referencedType());
     }
@@ -575,26 +600,30 @@ public class RustAPI extends LanguageAPI {
     public boolean isCloneAlloc(FunctionDecl func, ClassDecl classDecl) {
         if (func.type.parameters.isEmpty()) return false;
         var first = func.type.parameters.get(0);
-        return first.type instanceof ReferenceTypeExpr ref
-                && ref.isConst
-                && ref.typeExpr.isName()
-                && ref.typeExpr.getName().equals(classDecl.name);
+        return (
+            first.type instanceof ReferenceTypeExpr ref
+            && ref.isConst
+            && ref.typeExpr.isName()
+            && ref.typeExpr.getName().equals(classDecl.name)
+        );
     }
 
     /** Return the non-clone, non-shadow alloc functions for a class. */
     public List<FunctionDecl> regularAllocs(FunctionMembersEntry members, ClassDecl classDecl) {
-        return members.allocFunctions.stream()
-                .filter(f -> !isCloneAlloc(f, classDecl))
-                .filter(f -> f.role.kind != Role.RoleKind.SHADOW_ALLOC)
-                .collect(Collectors.toList());
+        return members.allocFunctions
+            .stream()
+            .filter(f -> !isCloneAlloc(f, classDecl))
+            .filter(f -> f.role.kind != Role.RoleKind.SHADOW_ALLOC)
+            .collect(Collectors.toList());
     }
 
     /** Return the clone alloc function for a class, or null if absent. */
     public FunctionDecl findCloneAlloc(FunctionMembersEntry members, ClassDecl classDecl) {
-        return members.allocFunctions.stream()
-                .filter(f -> isCloneAlloc(f, classDecl))
-                .findFirst()
-                .orElse(null);
+        return members.allocFunctions
+            .stream()
+            .filter(f -> isCloneAlloc(f, classDecl))
+            .findFirst()
+            .orElse(null);
     }
 
     /** Return the function members entry for a class. */
@@ -613,18 +642,21 @@ public class RustAPI extends LanguageAPI {
      * (dead-code-allowed) FFI declaration.
      */
     public List<FunctionDecl> allFfiFunctions(Module module) {
-        return module.declarations.stream()
-                .filter(FunctionDecl.class::isInstance)
-                .map(FunctionDecl.class::cast)
-                .filter(f -> f.role == null || f.role.kind != Role.RoleKind.SHADOW_ALLOC)
-                .collect(Collectors.toList());
+        return module.declarations
+            .stream()
+            .filter(FunctionDecl.class::isInstance)
+            .map(FunctionDecl.class::cast)
+            .filter(f -> f.role == null || f.role.kind != Role.RoleKind.SHADOW_ALLOC)
+            .collect(Collectors.toList());
     }
 
     // ===== Borrowed class views =====
 
     /** Methods and synthetic mutable accessors reachable on a class view. */
     public record ClassViewMembers(
-            List<FunctionDecl> methods, List<FunctionDecl> mutAccessorGetters) {}
+        List<FunctionDecl> methods,
+        List<FunctionDecl> mutAccessorGetters
+    ) {}
 
     /**
      * Resolve methods and synthetic accessors together, following child-before-parent method
@@ -635,9 +667,11 @@ public class RustAPI extends LanguageAPI {
         var names = new HashSet<String>();
         var methods = new ArrayList<FunctionDecl>();
         var accessors = new ArrayList<FunctionDecl>();
-        for (var type = element;
-                type != null;
-                type = type.parent == null ? null : (ClassDecl) context.getTypeDecl(type.parent)) {
+        for (
+            var type = element;
+            type != null;
+            type = type.parent == null ? null : (ClassDecl) context.getTypeDecl(type.parent)
+        ) {
             var declared = supportedMethods(getMembers(type));
             for (var method : declared) {
                 if (names.add(rustFunctionName(method))) methods.add(method);
@@ -651,21 +685,23 @@ public class RustAPI extends LanguageAPI {
 
     /** Class types emitted in the binding crate. */
     public List<ClassDecl> classTypes(List<Module> modules) {
-        return modules.stream()
-                .filter(m -> !isGnatpolyglotModule(m))
-                .flatMap(m -> m.declarations.stream())
-                .filter(ClassDecl.class::isInstance)
-                .map(ClassDecl.class::cast)
-                .filter(c -> c.inheritability != ClassDecl.Inheritability.VIRTUAL)
-                .toList();
+        return modules
+            .stream()
+            .filter(m -> !isGnatpolyglotModule(m))
+            .flatMap(m -> m.declarations.stream())
+            .filter(ClassDecl.class::isInstance)
+            .map(ClassDecl.class::cast)
+            .filter(c -> c.inheritability != ClassDecl.Inheritability.VIRTUAL)
+            .toList();
     }
 
     /** Rust argument names for forwarding a method call through a mutable class view. */
     public String methodArgumentNames(FunctionDecl method) {
-        return method.type.parameters.stream()
-                .skip(1)
-                .map(p -> p.name.toLower())
-                .collect(Collectors.joining(", "));
+        return method.type.parameters
+            .stream()
+            .skip(1)
+            .map(p -> p.name.toLower())
+            .collect(Collectors.joining(", "));
     }
 
     /**
@@ -687,8 +723,10 @@ public class RustAPI extends LanguageAPI {
         for (var module : modules) {
             if (isGnatpolyglotModule(module)) continue;
             for (var decl : module.declarations) {
-                if (decl instanceof ClassDecl classDecl
-                        && classDecl.inheritability != ClassDecl.Inheritability.VIRTUAL) {
+                if (
+                    decl instanceof ClassDecl classDecl
+                    && classDecl.inheritability != ClassDecl.Inheritability.VIRTUAL
+                ) {
                     var members = getArrayMembers(classDecl);
                     if (members != null && members.freeFunction != null) elements.add(classDecl);
                 }
@@ -706,18 +744,17 @@ public class RustAPI extends LanguageAPI {
      * arrays.jte} binds.
      */
     public FunctionDecl arrayAllocFunction(ClassDecl classDecl, boolean clone) {
-        return getArrayMembers(classDecl).allocFunctions.stream()
-                .filter(
-                        f ->
-                                f.type.parameters.stream()
-                                                .anyMatch(
-                                                        p ->
-                                                                p.type.isReference()
-                                                                        && p.type.referencedType()
-                                                                                .isArray())
-                                        == clone)
-                .findFirst()
-                .orElseThrow();
+        return getArrayMembers(classDecl)
+            .allocFunctions.stream()
+            .filter(
+                f ->
+                    f.type.parameters
+                        .stream()
+                        .anyMatch(p -> p.type.isReference() && p.type.referencedType().isArray())
+                    == clone
+            )
+            .findFirst()
+            .orElseThrow();
     }
 
     /**
@@ -726,9 +763,10 @@ public class RustAPI extends LanguageAPI {
      * arrays.jte} binds.
      */
     public FunctionDecl arrayMemberFunction(ClassDecl classDecl, Role.RoleKind kind) {
-        return getArrayMembers(classDecl).memberFunctions.stream()
-                .filter(f -> f.role.kind == kind)
-                .findFirst()
-                .orElseThrow();
+        return getArrayMembers(classDecl)
+            .memberFunctions.stream()
+            .filter(f -> f.role.kind == kind)
+            .findFirst()
+            .orElseThrow();
     }
 }

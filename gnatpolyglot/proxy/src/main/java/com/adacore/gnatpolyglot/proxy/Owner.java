@@ -20,5 +20,5 @@ public enum Owner {
     LIBRARY,
     /** The memory is statically allocated, its owner cannot change. */
     @JsonProperty("static")
-    STATIC
+    STATIC,
 }

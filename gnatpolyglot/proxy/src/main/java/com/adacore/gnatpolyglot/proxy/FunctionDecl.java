@@ -62,14 +62,15 @@ public class FunctionDecl extends Declaration {
 
     @JsonCreator
     public FunctionDecl(
-            @JsonProperty(value = "name", required = true) FullyQualifiedName name,
-            @JsonProperty(value = "doc", required = true) String doc,
-            @JsonProperty(value = "role") Role role,
-            @JsonProperty(value = "symbol") String symbol,
-            @JsonProperty(value = "type", required = true) FunctionTypeExpr type,
-            @JsonProperty(value = "is_visible") Visibility visibility,
-            @JsonProperty(value = "is_final") Overridability overridability,
-            @JsonProperty(value = "is_static") Staticness staticness) {
+        @JsonProperty(value = "name", required = true) FullyQualifiedName name,
+        @JsonProperty(value = "doc", required = true) String doc,
+        @JsonProperty(value = "role") Role role,
+        @JsonProperty(value = "symbol") String symbol,
+        @JsonProperty(value = "type", required = true) FunctionTypeExpr type,
+        @JsonProperty(value = "is_visible") Visibility visibility,
+        @JsonProperty(value = "is_final") Overridability overridability,
+        @JsonProperty(value = "is_static") Staticness staticness
+    ) {
         super(name, doc);
         this.role = role;
         this.symbol = symbol;

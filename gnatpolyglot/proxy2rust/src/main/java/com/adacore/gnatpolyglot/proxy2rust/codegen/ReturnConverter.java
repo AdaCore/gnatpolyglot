@@ -32,9 +32,11 @@ public class ReturnConverter {
     public String classFieldExpr(String rawCall, TypeExpr type, boolean mutable) {
         var handle = RustGenerator.wrapPointer(api.safeTypename(type), rawCall);
         if (mutable) {
-            return "crate::ClassViewMut { element: "
-                    + RustGenerator.manuallyDropNew(handle)
-                    + ", _borrow: std::marker::PhantomData }";
+            return (
+                "crate::ClassViewMut { element: "
+                + RustGenerator.manuallyDropNew(handle)
+                + ", _borrow: std::marker::PhantomData }"
+            );
         }
         return "crate::ClassView::new(self, " + handle + ")";
     }
@@ -111,7 +113,6 @@ public class ReturnConverter {
         @Override
         public String refType(TypeExpr type) {
             return new RustTypeWorker.SubreferenceTypeWorker<String>() {
-
                 @Override
                 public ProxyContext getContext() {
                     return api.getContext();
@@ -132,12 +133,15 @@ public class ReturnConverter {
                     // through a pointer of the enum's repr width to avoid an out-of-bounds read.
                     var repr = api.rustEnumRepr(enumDecl);
                     return RustGenerator.transmute(
-                            repr,
-                            enumName,
-                            RustGenerator.deref(
-                                    RustGenerator.cast(
-                                            "(" + rawCall + ")",
-                                            RustGenerator.rawPtr(true, repr))));
+                        repr,
+                        enumName,
+                        RustGenerator.deref(
+                            RustGenerator.cast(
+                                "(" + rawCall + ")",
+                                RustGenerator.rawPtr(true, repr)
+                            )
+                        )
+                    );
                 }
 
                 @Override
@@ -149,9 +153,11 @@ public class ReturnConverter {
                 @Override
                 public String pointerType(TypeExpr type) {
                     throw new UnsupportedOperationException(
-                            "Pointer inside reference not supported");
+                        "Pointer inside reference not supported"
+                    );
                 }
-            }.apply(type.referencedType());
+            }
+                .apply(type.referencedType());
         }
     }
 
@@ -178,22 +184,25 @@ public class ReturnConverter {
             public String enumType(TypeExpr type) {
                 var enumName = api.safeTypename(type);
                 return RustGenerator.reference(
-                        false,
-                        RustGenerator.deref(
-                                RustGenerator.cast(
-                                        rawCall, RustGenerator.rawPtr(false, enumName))));
+                    false,
+                    RustGenerator.deref(
+                        RustGenerator.cast(rawCall, RustGenerator.rawPtr(false, enumName))
+                    )
+                );
             }
 
             @Override
             public String classType(TypeExpr type) {
                 throw new UnsupportedOperationException(
-                        "Classes use a ManuallyDrop view, not a _mut accessor");
+                    "Classes use a ManuallyDrop view, not a _mut accessor"
+                );
             }
 
             @Override
             public String pointerType(TypeExpr type) {
                 throw new UnsupportedOperationException("Pointer inside reference not supported");
             }
-        }.apply(referencedType);
+        }
+            .apply(referencedType);
     }
 }

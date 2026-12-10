@@ -19,12 +19,12 @@ import java.util.Map;
 public class RustPrinter extends Printer {
 
     /** The template rendering engine. */
-    private final TemplateEngine templateEngine =
-            TemplateEngine.createPrecompiled(
-                    Path.of("jte-classes"),
-                    ContentType.Plain,
-                    RustPrinter.class.getClassLoader(),
-                    "gg.jte.generate.precompiled.proxy2rust");
+    private final TemplateEngine templateEngine = TemplateEngine.createPrecompiled(
+        Path.of("jte-classes"),
+        ContentType.Plain,
+        RustPrinter.class.getClassLoader(),
+        "gg.jte.generate.precompiled.proxy2rust"
+    );
 
     public RustPrinter(Path path) throws IOException, ProxyException {
         super(path);
@@ -40,15 +40,17 @@ public class RustPrinter extends Printer {
         Path cargoToml = outputPath.resolve("Cargo.toml");
         try (FileOutput out = new FileOutput(cargoToml)) {
             templateEngine.render(
-                    "cargo_toml.jte",
-                    Map.of(
-                            "api",
-                            api,
-                            "proxy",
-                            proxy,
-                            "runtimeLocation",
-                            outputPath.relativize(runtimeLocation).toString()),
-                    out);
+                "cargo_toml.jte",
+                Map.of(
+                    "api",
+                    api,
+                    "proxy",
+                    proxy,
+                    "runtimeLocation",
+                    outputPath.relativize(runtimeLocation).toString()
+                ),
+                out
+            );
         }
 
         // Generate build.rs
@@ -67,15 +69,10 @@ public class RustPrinter extends Printer {
         Path libRs = srcDir.resolve("lib.rs");
         try (FileOutput out = new FileOutput(libRs)) {
             templateEngine.render(
-                    "lib_rs.jte",
-                    Map.of(
-                            "api",
-                            api,
-                            "proxy",
-                            proxy,
-                            "hasClassArrays",
-                            !classArrayElements.isEmpty()),
-                    out);
+                "lib_rs.jte",
+                Map.of("api", api, "proxy", proxy, "hasClassArrays", !classArrayElements.isEmpty()),
+                out
+            );
         }
 
         // Generate per-module src/<module>.rs
@@ -90,9 +87,10 @@ public class RustPrinter extends Printer {
 
         try (FileOutput out = new FileOutput(srcDir.resolve("class_views.rs"))) {
             templateEngine.render(
-                    "class_views.jte",
-                    Map.of("api", api, "classes", api.classTypes(proxy.modules)),
-                    out);
+                "class_views.jte",
+                Map.of("api", api, "classes", api.classTypes(proxy.modules)),
+                out
+            );
         }
 
         // Generate src/arrays.rs with the PolyglotArrayElement impls for class element types.
@@ -100,7 +98,10 @@ public class RustPrinter extends Printer {
             Path arraysFile = srcDir.resolve("arrays.rs");
             try (FileOutput out = new FileOutput(arraysFile)) {
                 templateEngine.render(
-                        "arrays.jte", Map.of("api", api, "elements", classArrayElements), out);
+                    "arrays.jte",
+                    Map.of("api", api, "elements", classArrayElements),
+                    out
+                );
             }
         }
     }

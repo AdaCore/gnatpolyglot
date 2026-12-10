@@ -59,8 +59,9 @@ public class Package implements AdaProxyObject {
         if (instantiations.length != 0) {
             node = instantiations[0];
         }
-        return Arrays.stream(node.parents(false))
-                .anyMatch(p -> p instanceof Libadalang.PackageDecl);
+        return Arrays.stream(node.parents(false)).anyMatch(p ->
+            p instanceof Libadalang.PackageDecl
+        );
     }
 
     public boolean isNestedPackage() {
@@ -77,9 +78,11 @@ public class Package implements AdaProxyObject {
         if (instantiations.length != 0) {
             node = instantiations[0];
         }
-        if (node.getUnit().getRoot() instanceof Libadalang.CompilationUnit cu
-                && cu.fBody() instanceof Libadalang.LibraryItem li
-                && li.pTopLevelDecl(node.getUnit()) instanceof Libadalang.BasicDecl outerDecl) {
+        if (
+            node.getUnit().getRoot() instanceof Libadalang.CompilationUnit cu
+            && cu.fBody() instanceof Libadalang.LibraryItem li
+            && li.pTopLevelDecl(node.getUnit()) instanceof Libadalang.BasicDecl outerDecl
+        ) {
             return outerDecl.pFullyQualifiedName();
         }
         return pack.pFullyQualifiedName();
@@ -92,9 +95,11 @@ public class Package implements AdaProxyObject {
      */
     public static String getWithPackageName(Libadalang.BasicDecl decl) {
         Libadalang.BasicDecl current = decl;
-        while (!(isLibraryLevelPackage(current)
+        while (
+            !(isLibraryLevelPackage(current)
                 && (current instanceof Libadalang.PackageDecl
-                        || current instanceof Libadalang.GenericPackageInstantiation))) {
+                    || current instanceof Libadalang.GenericPackageInstantiation))
+        ) {
             current = current.pParentBasicDecl();
         }
         return current.pFullyQualifiedName();
@@ -114,8 +119,10 @@ public class Package implements AdaProxyObject {
 
     /** Return whether ``decl`` is a top-level package declaration. */
     private static boolean isLibraryLevelPackage(Libadalang.BasicDecl decl) {
-        if (decl.getUnit().getRoot() instanceof Libadalang.CompilationUnit cu
-                && cu.fBody() instanceof Libadalang.LibraryItem li) {
+        if (
+            decl.getUnit().getRoot() instanceof Libadalang.CompilationUnit cu
+            && cu.fBody() instanceof Libadalang.LibraryItem li
+        ) {
             Libadalang.BasicDecl topDecl = li.pTopLevelDecl(decl.getUnit());
             return topDecl.pGetUninstantiatedNode().equals(decl.pGetUninstantiatedNode());
         }
@@ -133,8 +140,10 @@ public class Package implements AdaProxyObject {
         // them descendants of `X_Runtime`
         if (isAdaRuntimePackage(pack)) {
             if (name.startsWith("Ada")) return name.replaceFirst("Ada", "Ada_Runtime");
-            if (name.startsWith("Interfaces"))
-                return name.replaceFirst("Interfaces", "Interfaces_Runtime");
+            if (name.startsWith("Interfaces")) return name.replaceFirst(
+                "Interfaces",
+                "Interfaces_Runtime"
+            );
             if (name.startsWith("System")) return name.replaceFirst("System", "System_Runtime");
         }
         // Nested packages cannot be library units, so generate a child of the library-level
@@ -169,10 +178,10 @@ public class Package implements AdaProxyObject {
     public List<String> getRenamedDependencies() {
         if (origin.getUnit().getRoot() instanceof Libadalang.CompilationUnit unit) {
             return Stream.of(unit.pImportedUnits(false))
-                    .filter(u -> u.pDecl() instanceof Libadalang.PackageRenamingDecl)
-                    .map(u -> (Libadalang.PackageRenamingDecl) u.pDecl())
-                    .map(u -> u.pFinalRenamedPackage().pFullyQualifiedName())
-                    .toList();
+                .filter(u -> u.pDecl() instanceof Libadalang.PackageRenamingDecl)
+                .map(u -> (Libadalang.PackageRenamingDecl) u.pDecl())
+                .map(u -> u.pFinalRenamedPackage().pFullyQualifiedName())
+                .toList();
         }
         return List.of();
     }

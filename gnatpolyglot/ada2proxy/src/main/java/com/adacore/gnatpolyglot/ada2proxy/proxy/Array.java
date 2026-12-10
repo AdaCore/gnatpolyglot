@@ -30,7 +30,7 @@ public class Array extends AdaDeclaration {
     public final Libadalang.BaseTypeDecl arrayType;
 
     private static HashMap<Libadalang.BaseTypeDecl, List<FunctionDecl>> functionsMap =
-            new HashMap<>();
+        new HashMap<>();
 
     public Array(Libadalang.BaseTypeDecl arrayType) {
         super(AdaAPI.getName(arrayType.pDefiningName()));
@@ -51,11 +51,11 @@ public class Array extends AdaDeclaration {
         if (functions == null) {
             functions = new ArrayList<>();
 
-            FullyQualifiedName moduleName =
-                    new FullyQualifiedName(
-                            Name.fromLower("gnatpolyglot"),
-                            Name.fromLower("ada"),
-                            Name.fromLower("arrays"));
+            FullyQualifiedName moduleName = new FullyQualifiedName(
+                Name.fromLower("gnatpolyglot"),
+                Name.fromLower("ada"),
+                Name.fromLower("arrays")
+            );
             String componentTypename = componentType.pFullyQualifiedName().replace(".", "_");
 
             TypeExpr componentTypeExpr = AdaAPI.makeTypeExpr(componentType);
@@ -63,96 +63,116 @@ public class Array extends AdaDeclaration {
 
             // Declare the allocation function
             functions.add(
-                    new FunctionDecl(
-                            moduleName.append(Name.fromLower("alloc")),
-                            "Returns a newly allocated array",
-                            new Role(RoleKind.ALLOC, arrayTypeExpr, null),
-                            buildMemberSymbol(componentTypename, "_Alloc"),
-                            new FunctionTypeExpr(
-                                    List.of(
-                                            new Parameter(
-                                                    Name.fromLower("first"),
-                                                    NativeType.SINT32.typeExpr,
-                                                    new Transfer(RequiredOwner.ANY)),
-                                            new Parameter(
-                                                    Name.fromLower("last"),
-                                                    NativeType.SINT32.typeExpr,
-                                                    new Transfer(RequiredOwner.ANY))),
-                                    arrayTypeExpr,
-                                    Owner.USER),
-                            FunctionDecl.Visibility.PUBLIC,
-                            FunctionDecl.Overridability.FINAL,
-                            FunctionDecl.Staticness.NON_STATIC));
+                new FunctionDecl(
+                    moduleName.append(Name.fromLower("alloc")),
+                    "Returns a newly allocated array",
+                    new Role(RoleKind.ALLOC, arrayTypeExpr, null),
+                    buildMemberSymbol(componentTypename, "_Alloc"),
+                    new FunctionTypeExpr(
+                        List.of(
+                            new Parameter(
+                                Name.fromLower("first"),
+                                NativeType.SINT32.typeExpr,
+                                new Transfer(RequiredOwner.ANY)
+                            ),
+                            new Parameter(
+                                Name.fromLower("last"),
+                                NativeType.SINT32.typeExpr,
+                                new Transfer(RequiredOwner.ANY)
+                            )
+                        ),
+                        arrayTypeExpr,
+                        Owner.USER
+                    ),
+                    FunctionDecl.Visibility.PUBLIC,
+                    FunctionDecl.Overridability.FINAL,
+                    FunctionDecl.Staticness.NON_STATIC
+                )
+            );
             functions.add(
-                    new FunctionDecl(
-                            moduleName.append(Name.fromLower("clone")),
-                            "Return a newly allocated copy of ``self``",
-                            new Role(RoleKind.ALLOC, arrayTypeExpr, null),
-                            buildMemberSymbol(componentTypename, "_Clone"),
-                            new FunctionTypeExpr(
-                                    List.of(
-                                            new Parameter(
-                                                    Name.fromLower("self"),
-                                                    arrayTypeExpr.makeReference(true),
-                                                    new Transfer(RequiredOwner.ANY))),
-                                    arrayTypeExpr,
-                                    Owner.USER),
-                            FunctionDecl.Visibility.PUBLIC,
-                            FunctionDecl.Overridability.FINAL,
-                            FunctionDecl.Staticness.NON_STATIC));
+                new FunctionDecl(
+                    moduleName.append(Name.fromLower("clone")),
+                    "Return a newly allocated copy of ``self``",
+                    new Role(RoleKind.ALLOC, arrayTypeExpr, null),
+                    buildMemberSymbol(componentTypename, "_Clone"),
+                    new FunctionTypeExpr(
+                        List.of(
+                            new Parameter(
+                                Name.fromLower("self"),
+                                arrayTypeExpr.makeReference(true),
+                                new Transfer(RequiredOwner.ANY)
+                            )
+                        ),
+                        arrayTypeExpr,
+                        Owner.USER
+                    ),
+                    FunctionDecl.Visibility.PUBLIC,
+                    FunctionDecl.Overridability.FINAL,
+                    FunctionDecl.Staticness.NON_STATIC
+                )
+            );
 
             // Declare the freeing function
             functions.add(
-                    new FunctionDecl(
-                            moduleName.append(Name.fromLower("free")),
-                            "Frees the array held by ``Data``",
-                            new Role(RoleKind.FREE, arrayTypeExpr, null),
-                            buildMemberSymbol(componentTypename, "_Free"),
-                            new FunctionTypeExpr(
-                                    List.of(
-                                            new Parameter(
-                                                    Name.fromLower("self"),
-                                                    arrayTypeExpr.makePointer(false, false),
-                                                    new Transfer(RequiredOwner.ANY))),
-                                    NativeType.VOID.typeExpr,
-                                    Owner.UNKNOWN),
-                            FunctionDecl.Visibility.PUBLIC,
-                            FunctionDecl.Overridability.FINAL,
-                            FunctionDecl.Staticness.NON_STATIC));
+                new FunctionDecl(
+                    moduleName.append(Name.fromLower("free")),
+                    "Frees the array held by ``Data``",
+                    new Role(RoleKind.FREE, arrayTypeExpr, null),
+                    buildMemberSymbol(componentTypename, "_Free"),
+                    new FunctionTypeExpr(
+                        List.of(
+                            new Parameter(
+                                Name.fromLower("self"),
+                                arrayTypeExpr.makePointer(false, false),
+                                new Transfer(RequiredOwner.ANY)
+                            )
+                        ),
+                        NativeType.VOID.typeExpr,
+                        Owner.UNKNOWN
+                    ),
+                    FunctionDecl.Visibility.PUBLIC,
+                    FunctionDecl.Overridability.FINAL,
+                    FunctionDecl.Staticness.NON_STATIC
+                )
+            );
 
             // Declare the getter
-            TypeExpr getterReturnType =
-                    componentTypeExpr.isPointer() || componentTypeExpr.isFunction()
-                            ? componentTypeExpr
-                            : componentTypeExpr.makeReference(false);
+            TypeExpr getterReturnType = componentTypeExpr.isPointer()
+                || componentTypeExpr.isFunction()
+                ? componentTypeExpr
+                : componentTypeExpr.makeReference(false);
             // If the array component is an access type, the owner must be the library: it is
             // technically already escaped since contained in the array, and returned by copy so the
             // user will have its own instance of the pointer instead of a reference.
             // Otherwise, since we are returning a reference to the component of an entity, it
             // should never be freed so its owner is static.
             functions.add(
-                    new FunctionDecl(
-                            moduleName.append(Name.fromLower("get")),
-                            "Return the value of the element at ``Index``",
-                            new Role(RoleKind.GETTER, arrayTypeExpr, null),
-                            buildMemberSymbol(componentTypename, "_Getter"),
-                            new FunctionTypeExpr(
-                                    List.of(
-                                            new Parameter(
-                                                    Name.fromLower("self"),
-                                                    arrayTypeExpr.makeReference(true),
-                                                    new Transfer(RequiredOwner.ANY)),
-                                            new Parameter(
-                                                    Name.fromLower("index"),
-                                                    NativeType.SINT32.typeExpr,
-                                                    new Transfer(RequiredOwner.ANY))),
-                                    getterReturnType,
-                                    componentTypeExpr instanceof PointerTypeExpr
-                                            ? Owner.LIBRARY
-                                            : Owner.STATIC),
-                            FunctionDecl.Visibility.PUBLIC,
-                            FunctionDecl.Overridability.FINAL,
-                            FunctionDecl.Staticness.NON_STATIC));
+                new FunctionDecl(
+                    moduleName.append(Name.fromLower("get")),
+                    "Return the value of the element at ``Index``",
+                    new Role(RoleKind.GETTER, arrayTypeExpr, null),
+                    buildMemberSymbol(componentTypename, "_Getter"),
+                    new FunctionTypeExpr(
+                        List.of(
+                            new Parameter(
+                                Name.fromLower("self"),
+                                arrayTypeExpr.makeReference(true),
+                                new Transfer(RequiredOwner.ANY)
+                            ),
+                            new Parameter(
+                                Name.fromLower("index"),
+                                NativeType.SINT32.typeExpr,
+                                new Transfer(RequiredOwner.ANY)
+                            )
+                        ),
+                        getterReturnType,
+                        componentTypeExpr instanceof PointerTypeExpr ? Owner.LIBRARY : Owner.STATIC
+                    ),
+                    FunctionDecl.Visibility.PUBLIC,
+                    FunctionDecl.Overridability.FINAL,
+                    FunctionDecl.Staticness.NON_STATIC
+                )
+            );
 
             // Callbacks cannot be escaped, so do not generate a setter.
             if (!componentTypeExpr.isFunction()) {
@@ -162,35 +182,41 @@ public class Array extends AdaDeclaration {
                 // explicitely escapes the pointer. In other cases, the owner does not mater as the
                 // element will be copied, creating a new instance in the array.
                 functions.add(
-                        new FunctionDecl(
-                                moduleName.append(Name.fromLower("set")),
-                                "Sets the value of the element at ``Index`` to ``New_Val``",
-                                new Role(RoleKind.SETTER, arrayTypeExpr, null),
-                                buildMemberSymbol(componentTypename, "_Setter"),
-                                new FunctionTypeExpr(
-                                        List.of(
-                                                new Parameter(
-                                                        Name.fromLower("self"),
-                                                        arrayTypeExpr.makeReference(false),
-                                                        new Transfer(RequiredOwner.ANY)),
-                                                new Parameter(
-                                                        Name.fromLower("index"),
-                                                        NativeType.SINT32.typeExpr,
-                                                        new Transfer(RequiredOwner.ANY)),
-                                                new Parameter(
-                                                        Name.fromLower("new_val"),
-                                                        arrayTypeExpr.typeExpr.makeReference(true),
-                                                        new Transfer(
-                                                                componentTypeExpr
-                                                                                instanceof
-                                                                                PointerTypeExpr
-                                                                        ? RequiredOwner.LIBRARY
-                                                                        : RequiredOwner.ANY))),
-                                        NativeType.VOID.typeExpr,
-                                        Owner.UNKNOWN),
-                                FunctionDecl.Visibility.PUBLIC,
-                                FunctionDecl.Overridability.FINAL,
-                                FunctionDecl.Staticness.NON_STATIC));
+                    new FunctionDecl(
+                        moduleName.append(Name.fromLower("set")),
+                        "Sets the value of the element at ``Index`` to ``New_Val``",
+                        new Role(RoleKind.SETTER, arrayTypeExpr, null),
+                        buildMemberSymbol(componentTypename, "_Setter"),
+                        new FunctionTypeExpr(
+                            List.of(
+                                new Parameter(
+                                    Name.fromLower("self"),
+                                    arrayTypeExpr.makeReference(false),
+                                    new Transfer(RequiredOwner.ANY)
+                                ),
+                                new Parameter(
+                                    Name.fromLower("index"),
+                                    NativeType.SINT32.typeExpr,
+                                    new Transfer(RequiredOwner.ANY)
+                                ),
+                                new Parameter(
+                                    Name.fromLower("new_val"),
+                                    arrayTypeExpr.typeExpr.makeReference(true),
+                                    new Transfer(
+                                        componentTypeExpr instanceof PointerTypeExpr
+                                            ? RequiredOwner.LIBRARY
+                                            : RequiredOwner.ANY
+                                    )
+                                )
+                            ),
+                            NativeType.VOID.typeExpr,
+                            Owner.UNKNOWN
+                        ),
+                        FunctionDecl.Visibility.PUBLIC,
+                        FunctionDecl.Overridability.FINAL,
+                        FunctionDecl.Staticness.NON_STATIC
+                    )
+                );
             }
         }
         return functions;

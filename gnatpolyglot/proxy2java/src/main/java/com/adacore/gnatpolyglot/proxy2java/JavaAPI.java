@@ -50,8 +50,9 @@ public class JavaAPI extends LanguageAPI {
 
     private TypenameGenerator typenameGenerator = new TypenameGenerator(this);
 
-    private JNITypeSignatureGenerator jniTypeSignatureGenerator =
-            new JNITypeSignatureGenerator(this);
+    private JNITypeSignatureGenerator jniTypeSignatureGenerator = new JNITypeSignatureGenerator(
+        this
+    );
 
     private ReturnConverter returnConverter = new ReturnConverter(this);
 
@@ -59,8 +60,9 @@ public class JavaAPI extends LanguageAPI {
 
     private ParameterConverter parameterConverter = new ParameterConverter(this);
 
-    private UpcallParameterConverter dispatchParameterConverter =
-            new UpcallParameterConverter(this);
+    private UpcallParameterConverter dispatchParameterConverter = new UpcallParameterConverter(
+        this
+    );
 
     private DocumentationFormater documentationFormater = new DocumentationFormater(this);
 
@@ -80,18 +82,19 @@ public class JavaAPI extends LanguageAPI {
 
     /** Return the string of the base package ({groupId}.lib{projectName}). */
     public String basePackage() {
-        return groupId.join((n) -> toJavaLower(n.getLastName()), "", ".", "");
+        return groupId.join(n -> toJavaLower(n.getLastName()), "", ".", "");
     }
 
     /** Return the string of the package for the given module. */
     public String packagePath(Module module) {
-        return groupId.append(module.name).join((n) -> toJavaLower(n.getLastName()), "", ".", "");
+        return groupId.append(module.name).join(n -> toJavaLower(n.getLastName()), "", ".", "");
     }
 
     /** Return the string of the package for the given class. */
     public String packagePath(FullyQualifiedName className) {
-        return groupId.append(className.getParentFullyQualifiedName())
-                .join((n) -> toJavaLower(n.getLastName()), "", ".", "");
+        return groupId
+            .append(className.getParentFullyQualifiedName())
+            .join(n -> toJavaLower(n.getLastName()), "", ".", "");
     }
 
     /** Return the path of the file to generate for a module. */
@@ -144,8 +147,10 @@ public class JavaAPI extends LanguageAPI {
      */
     public String functionName(Name name, boolean isMethod) {
         String camel = name.toCamel();
-        if (JavaReservedWords.KEYWORDS.contains(camel)
-                || (isMethod && JavaReservedWords.RESERVED_METHODS.contains(camel))) {
+        if (
+            JavaReservedWords.KEYWORDS.contains(camel)
+            || (isMethod && JavaReservedWords.RESERVED_METHODS.contains(camel))
+        ) {
             return camel + "_";
         }
         return camel;
@@ -197,7 +202,8 @@ public class JavaAPI extends LanguageAPI {
             case UINT64, SINT64 -> "long";
             case VOID -> "void";
             case STRING -> throw new UnsupportedOperationException(
-                    "String types are not yet supported");
+                "String types are not yet supported"
+            );
             default -> throw new UnsupportedOperationException("Unsupported native type");
         };
     }
@@ -215,7 +221,8 @@ public class JavaAPI extends LanguageAPI {
             case UINT64, SINT64 -> "jlong";
             case VOID -> "void";
             case STRING -> throw new UnsupportedOperationException(
-                    "String types are not yet supported");
+                "String types are not yet supported"
+            );
             default -> throw new UnsupportedOperationException("Unsupported native type");
         };
     }
@@ -237,7 +244,8 @@ public class JavaAPI extends LanguageAPI {
             case SINT64 -> "int64_t";
             case VOID -> "void";
             case STRING -> throw new UnsupportedOperationException(
-                    "String types are not yet supported");
+                "String types are not yet supported"
+            );
             default -> throw new UnsupportedOperationException("Unsupported native type");
         };
     }
@@ -286,29 +294,29 @@ public class JavaAPI extends LanguageAPI {
      */
     public String jniName(String symbol, FullyQualifiedName owningClass) {
         StringBuilder builder = new StringBuilder("Java_");
-        Function<FullyQualifiedName, String> mangle =
-                (n) -> toJavaLower(n.getLastName()).replace("_", "_1");
+        Function<FullyQualifiedName, String> mangle = n ->
+            toJavaLower(n.getLastName()).replace("_", "_1");
         if (context.getModule(owningClass) != null) {
-            builder.append(groupId.join(mangle, "", "_", "_"))
-                    .append(
-                            owningClass.join(
-                                    mangle,
-                                    "",
-                                    "_",
-                                    "_"
-                                            .concat(
-                                                    owningClass
-                                                            .getLastName()
-                                                            .toPascal()
-                                                            .concat("Package"))));
+            builder
+                .append(groupId.join(mangle, "", "_", "_"))
+                .append(
+                    owningClass.join(
+                        mangle,
+                        "",
+                        "_",
+                        "_".concat(owningClass.getLastName().toPascal().concat("Package"))
+                    )
+                );
         } else {
             builder.append(
-                    javaTypename(owningClass.asTypeExpr()).replace("_", "_1").replace(".", "_"));
+                javaTypename(owningClass.asTypeExpr()).replace("_", "_1").replace(".", "_")
+            );
         }
         // All native function handle names start with `$` (Unicode character: 00024)
-        return builder.append("_")
-                .append(symbol.replace("_", "_1").replace("$", "_00024"))
-                .toString();
+        return builder
+            .append("_")
+            .append(symbol.replace("_", "_1").replace("$", "_00024"))
+            .toString();
     }
 
     /** Return the name of the function with the given symbol to implement in the JNI layer. */
@@ -322,25 +330,25 @@ public class JavaAPI extends LanguageAPI {
             if (roleType.elementType().isFunction()) {
                 int lastDot = elementType.lastIndexOf('.');
                 elementType =
-                        elementType.substring(0, lastDot)
-                                + ".00024" // The dot is replaced later to a "_"
-                                + elementType.substring(lastDot + 1);
+                    elementType.substring(0, lastDot)
+                    + ".00024"
+                    // The dot is replaced later to a "_"
+                    + elementType.substring(lastDot + 1);
             }
             builder.append(
-                    elementType
-                            .replace("_", "_1")
-                            .replace(".", "_")
-                            .concat(
-                                    roleType.elementType().isPointer()
-                                            ? "_00024PtrArray"
-                                            : "_00024Array"));
+                elementType
+                    .replace("_", "_1")
+                    .replace(".", "_")
+                    .concat(roleType.elementType().isPointer() ? "_00024PtrArray" : "_00024Array")
+            );
         } else {
             throw new UnsupportedOperationException("unsupported");
         }
         // All native function handle names start with `$` (Unicode character: 00024)
-        return builder.append("_")
-                .append(symbol.replace("_", "_1").replace("$", "_00024"))
-                .toString();
+        return builder
+            .append("_")
+            .append(symbol.replace("_", "_1").replace("$", "_00024"))
+            .toString();
     }
 
     /** Return the name of the function to implement in the JNI layer. */
@@ -356,10 +364,10 @@ public class JavaAPI extends LanguageAPI {
         String javaType = javaTypename(type);
         if (type.isFunction()) {
             int lastDot = javaType.lastIndexOf(".");
-            return "L%s$%s;"
-                    .formatted(
-                            javaType.substring(0, lastDot).replace(".", "/"),
-                            javaType.substring(lastDot + 1));
+            return "L%s$%s;".formatted(
+                javaType.substring(0, lastDot).replace(".", "/"),
+                javaType.substring(lastDot + 1)
+            );
         } else {
             return "L%s;".formatted(javaTypename(type).replace(".", "/"));
         }
@@ -386,11 +394,12 @@ public class JavaAPI extends LanguageAPI {
         } else {
             builder.append(javaTypeJNISignature(type));
         }
-        type.parameters.stream()
-                .skip(classDecl == null ? 0 : 1)
-                .map(p -> p.type)
-                .map(t -> jniTypeSignature(t, false))
-                .forEach(builder::append);
+        type.parameters
+            .stream()
+            .skip(classDecl == null ? 0 : 1)
+            .map(p -> p.type)
+            .map(t -> jniTypeSignature(t, false))
+            .forEach(builder::append);
         builder.append(")").append(jniTypeSignature(type.returnType, true));
         return builder.toString();
     }
@@ -402,10 +411,10 @@ public class JavaAPI extends LanguageAPI {
 
     /** Create a call to the C symbol in the JNI layer. */
     public String callCSymbol(FunctionDecl functionDecl) {
-        List<String> args =
-                functionDecl.type.parameters.stream()
-                        .map(p -> jniValueName(p.name))
-                        .collect(Collectors.toCollection(ArrayList::new));
+        List<String> args = functionDecl.type.parameters
+            .stream()
+            .map(p -> jniValueName(p.name))
+            .collect(Collectors.toCollection(ArrayList::new));
         if (functionDecl.role != null && functionDecl.role.kind == RoleKind.SHADOW_ALLOC) {
             String className = functionDecl.role.type.getName().getLastName().toPascal();
             args.add("_java_vm");
@@ -424,30 +433,30 @@ public class JavaAPI extends LanguageAPI {
      * {@code void*}.
      */
     public String callCPointer(FunctionTypeExpr functionType, String callbackData) {
-        CharSequence ptrType =
-                new StringBuilder(cTypename(functionType.returnType))
-                        .append("(*)(struct callback_data")
-                        .append(functionType.parameters.isEmpty() ? "" : ", ")
-                        .append(
-                                functionType.parameters.stream()
-                                        .map(p -> cTypename(p.type))
-                                        .collect(Collectors.joining(", ")))
-                        .append(")");
+        CharSequence ptrType = new StringBuilder(cTypename(functionType.returnType))
+            .append("(*)(struct callback_data")
+            .append(functionType.parameters.isEmpty() ? "" : ", ")
+            .append(
+                functionType.parameters
+                    .stream()
+                    .map(p -> cTypename(p.type))
+                    .collect(Collectors.joining(", "))
+            )
+            .append(")");
         CharSequence callee = CGenerator.makeCast(ptrType, callbackData + ".addr");
-        List<String> args =
-                Stream.concat(
-                                Stream.of(callbackData),
-                                functionType.parameters.stream().map(p -> jniValueName(p.name)))
-                        .toList();
+        List<String> args = Stream.concat(
+            Stream.of(callbackData),
+            functionType.parameters.stream().map(p -> jniValueName(p.name))
+        ).toList();
         return CGenerator.makeCall(callee, args).toString();
     }
 
     /** Create a call to the Java native function. */
     public String callJavaNative(FunctionDecl functionDecl, String nativeName) {
-        List<String> args =
-                functionDecl.type.parameters.stream()
-                        .map(p -> javaValueName(p.name))
-                        .collect(Collectors.toCollection(ArrayList::new));
+        List<String> args = functionDecl.type.parameters
+            .stream()
+            .map(p -> javaValueName(p.name))
+            .collect(Collectors.toCollection(ArrayList::new));
         if (functionDecl.role != null && functionDecl.role.kind == RoleKind.SHADOW_ALLOC) {
             args.add("this");
         }
@@ -456,11 +465,11 @@ public class JavaAPI extends LanguageAPI {
 
     /** Create a call to the method . */
     public String callJavaUpcall(FunctionTypeExpr functionType, String callee, boolean isDispatch) {
-        List<String> args =
-                functionType.parameters.stream()
-                        .skip(isDispatch ? 1 : 0)
-                        .map(p -> javaValueName(p.name))
-                        .toList();
+        List<String> args = functionType.parameters
+            .stream()
+            .skip(isDispatch ? 1 : 0)
+            .map(p -> javaValueName(p.name))
+            .toList();
         return JavaGenerator.makeCall(callee, args).toString();
     }
 
@@ -470,10 +479,11 @@ public class JavaAPI extends LanguageAPI {
         // `_self` always exists in dispatch functions: it is the back reference.
         if (isDispatch) args.add("_self");
         else args.add(CGenerator.makeCast("jobject", "_callback_data.data").toString());
-        functionType.parameters.stream()
-                .skip(isDispatch ? 1 : 0)
-                .map(p -> jniValueName(p.name))
-                .forEachOrdered(args::add);
+        functionType.parameters
+            .stream()
+            .skip(isDispatch ? 1 : 0)
+            .map(p -> jniValueName(p.name))
+            .forEachOrdered(args::add);
         String envMember;
         if (context.isClassType(functionType.returnType)) {
             envMember = callStaticTypeMethodJNIName(NativeType.UINT64.typeExpr);
@@ -485,9 +495,12 @@ public class JavaAPI extends LanguageAPI {
 
     /** Return whether a function returns void. */
     public boolean returnsVoid(FunctionTypeExpr functionType) {
-        return functionType.returnType.isName()
-                && context.getTypeDecl(functionType.returnType.getName())
-                        .equals(NativeType.VOID.declaration);
+        return (
+            functionType.returnType.isName()
+            && context
+                .getTypeDecl(functionType.returnType.getName())
+                .equals(NativeType.VOID.declaration)
+        );
     }
 
     /** Create the return statement for the function in its JNI layer implementation */
@@ -506,7 +519,9 @@ public class JavaAPI extends LanguageAPI {
     }
 
     public String makeJavaUpcallReturnStatement(
-            FunctionTypeExpr functionType, String returnedValue) {
+        FunctionTypeExpr functionType,
+        String returnedValue
+    ) {
         return dispatchReturnConverter.javaReturnStatement(functionType, returnedValue);
     }
 
@@ -517,53 +532,54 @@ public class JavaAPI extends LanguageAPI {
 
     /** Return the string to declare arguments in the Java function. */
     public String javaParameters(FunctionTypeExpr functionType) {
-        return functionType.parameters.stream()
-                .map(p -> "%s %s".formatted(javaTypename(p.type), javaArgName(p.name)))
-                .collect(Collectors.joining(", "));
+        return functionType.parameters
+            .stream()
+            .map(p -> "%s %s".formatted(javaTypename(p.type), javaArgName(p.name)))
+            .collect(Collectors.joining(", "));
     }
 
     /** Return the string to declare arguments in the Java function. */
     public String javaParameters(FunctionDecl functionDecl) {
-        return functionDecl.type.parameters.stream()
-                .skip(isMethod(functionDecl) ? 1 : 0)
-                .map(p -> "%s %s".formatted(javaTypename(p.type), javaArgName(p.name)))
-                .collect(Collectors.joining(", "));
+        return functionDecl.type.parameters
+            .stream()
+            .skip(isMethod(functionDecl) ? 1 : 0)
+            .map(p -> "%s %s".formatted(javaTypename(p.type), javaArgName(p.name)))
+            .collect(Collectors.joining(", "));
     }
 
     /** Return the string to declare arguments in the Java function. */
     public String javaUpcallParameters(FunctionTypeExpr functionType, boolean isDispatch) {
-        return functionType.parameters.stream()
-                .skip(isDispatch ? 1 : 0)
-                .map(
-                        p ->
-                                ", %s %s"
-                                        .formatted(
-                                                //
-                                                p.type.isFunction()
-                                                        ? javaNativeReturnTypename(p.type)
-                                                        : javaNativeTypename(p.type),
-                                                javaArgName(p.name)))
-                .collect(Collectors.joining());
+        return functionType.parameters
+            .stream()
+            .skip(isDispatch ? 1 : 0)
+            .map(p ->
+                ", %s %s".formatted(
+                    //
+                    p.type.isFunction()
+                        ? javaNativeReturnTypename(p.type)
+                        : javaNativeTypename(p.type),
+                    javaArgName(p.name)
+                )
+            )
+            .collect(Collectors.joining());
     }
 
     /** Return the string to declare arguments in the native Java function. */
     public String javaNativeParameters(FunctionDecl functionDecl) {
         StringBuilder builder = new StringBuilder();
         builder.append(
-                functionDecl.type.parameters.stream()
-                        .map(
-                                p ->
-                                        "%s %s"
-                                                .formatted(
-                                                        javaNativeTypename(p.type),
-                                                        javaArgName(p.name)))
-                        .collect(Collectors.joining(", ")));
+            functionDecl.type.parameters
+                .stream()
+                .map(p -> "%s %s".formatted(javaNativeTypename(p.type), javaArgName(p.name)))
+                .collect(Collectors.joining(", "))
+        );
         // In the java world, SHADOW_ALLOC functions have 1 hidden arguments: a
         // reference to the object. The vtable is generated in the JNI layer.
         if (functionDecl.role != null && functionDecl.role.kind == RoleKind.SHADOW_ALLOC) {
-            builder.append(builder.isEmpty() ? "" : ", ")
-                    .append(javaTypename(functionDecl.role.type))
-                    .append(" _self");
+            builder
+                .append(builder.isEmpty() ? "" : ", ")
+                .append(javaTypename(functionDecl.role.type))
+                .append(" _self");
         }
         return builder.toString();
     }
@@ -572,16 +588,14 @@ public class JavaAPI extends LanguageAPI {
     public String jniParameters(FunctionDecl functionDecl) {
         StringBuilder builder = new StringBuilder("JNIEnv *env, jobject obj");
         if (!functionDecl.type.parameters.isEmpty()) {
-            builder.append(", ")
-                    .append(
-                            functionDecl.type.parameters.stream()
-                                    .map(
-                                            p ->
-                                                    "%s %s"
-                                                            .formatted(
-                                                                    jniTypename(p.type),
-                                                                    jniArgName(p.name)))
-                                    .collect(Collectors.joining(", ")));
+            builder
+                .append(", ")
+                .append(
+                    functionDecl.type.parameters
+                        .stream()
+                        .map(p -> "%s %s".formatted(jniTypename(p.type), jniArgName(p.name)))
+                        .collect(Collectors.joining(", "))
+                );
         }
         // Java passes an additional argument for shadow alloc functions, corresponding
         // to the object itself.
@@ -593,19 +607,18 @@ public class JavaAPI extends LanguageAPI {
 
     /** Return the string to declare arguments in the return JNI callback. */
     public String jniCallbackParameters(FunctionTypeExpr functiontType) {
-        StringBuilder builder =
-                new StringBuilder("JNIEnv *env, jobject obj, jobject _callback_data");
+        StringBuilder builder = new StringBuilder(
+            "JNIEnv *env, jobject obj, jobject _callback_data"
+        );
         if (!functiontType.parameters.isEmpty()) {
-            builder.append(", ")
-                    .append(
-                            functiontType.parameters.stream()
-                                    .map(
-                                            p ->
-                                                    "%s %s"
-                                                            .formatted(
-                                                                    jniTypename(p.type),
-                                                                    jniArgName(p.name)))
-                                    .collect(Collectors.joining(", ")));
+            builder
+                .append(", ")
+                .append(
+                    functiontType.parameters
+                        .stream()
+                        .map(p -> "%s %s".formatted(jniTypename(p.type), jniArgName(p.name)))
+                        .collect(Collectors.joining(", "))
+                );
         }
         return builder.toString();
     }
@@ -621,10 +634,12 @@ public class JavaAPI extends LanguageAPI {
 
         if (functionType.parameters.size() > (isDispatch ? 1 : 0)) builder.append(", ");
         builder.append(
-                functionType.parameters.stream()
-                        .skip(isDispatch ? 1 : 0)
-                        .map(p -> "%s %s".formatted(cTypename(p.type), jniArgName(p.name)))
-                        .collect(Collectors.joining(", ")));
+            functionType.parameters
+                .stream()
+                .skip(isDispatch ? 1 : 0)
+                .map(p -> "%s %s".formatted(cTypename(p.type), jniArgName(p.name)))
+                .collect(Collectors.joining(", "))
+        );
         return builder.toString();
     }
 
@@ -632,15 +647,18 @@ public class JavaAPI extends LanguageAPI {
     public String cParameters(FunctionDecl functionDecl) {
         StringBuilder builder = new StringBuilder();
         builder.append(
-                functionDecl.type.parameters.stream()
-                        .map(p -> "%s %s".formatted(cTypename(p.type), jniArgName(p.name)))
-                        .collect(Collectors.joining(", ")));
+            functionDecl.type.parameters
+                .stream()
+                .map(p -> "%s %s".formatted(cTypename(p.type), jniArgName(p.name)))
+                .collect(Collectors.joining(", "))
+        );
         // The C Symbol expects two additional hidden arguments:
         // - The self argument of the class's raw pointer type.
         // - The vtable argument of the class' vtable raw pointer type.
         if (functionDecl.role != null && functionDecl.role.kind == RoleKind.SHADOW_ALLOC) {
-            builder.append(builder.isEmpty() ? "" : ", ")
-                    .append("void *_self_data, void *_self, void *vtable");
+            builder
+                .append(builder.isEmpty() ? "" : ", ")
+                .append("void *_self_data, void *_self, void *vtable");
         }
         return builder.toString();
     }
@@ -675,15 +693,16 @@ public class JavaAPI extends LanguageAPI {
 
     /** Return whether a function is a class method. */
     public boolean isMethod(FunctionDecl functionDecl) {
-        return functionDecl.role != null
-                && functionDecl.role.kind.compareTo(RoleKind.DESTRUCT) <= 0;
+        return (
+            functionDecl.role != null && functionDecl.role.kind.compareTo(RoleKind.DESTRUCT) <= 0
+        );
     }
 
     /** Return the typename of the parent of a class. */
     public String parentClass(ClassDecl classDecl) {
         return classDecl.parent == null
-                ? "com.adacore.gnatpolyglot.runtime.PolyglotObject"
-                : javaTypename(classDecl.parent.asTypeExpr());
+            ? "com.adacore.gnatpolyglot.runtime.PolyglotObject"
+            : javaTypename(classDecl.parent.asTypeExpr());
     }
 
     /** Return the class modifier for its inheritability. */
@@ -718,8 +737,9 @@ public class JavaAPI extends LanguageAPI {
 
     /** Return the name of the data owner. */
     public String javaOwner(Owner returnOwner) {
-        return "com.adacore.gnatpolyglot.runtime.PolyglotData.Owner."
-                .concat(returnOwner.toString());
+        return "com.adacore.gnatpolyglot.runtime.PolyglotData.Owner.".concat(
+            returnOwner.toString()
+        );
     }
 
     /** Return the name of the required data owner. */
@@ -733,8 +753,9 @@ public class JavaAPI extends LanguageAPI {
 
     /** Return the name of the function to call to get the scalar reference jclass value. */
     public String runtimeReferenceTypeGetClass(NativeType nativeType) {
-        return "gnatpolyglot_proxy2java_%s_class"
-                .formatted(TypenameGenerator.nativeReferenceTypename(nativeType));
+        return "gnatpolyglot_proxy2java_%s_class".formatted(
+            TypenameGenerator.nativeReferenceTypename(nativeType)
+        );
     }
 
     /**
@@ -742,8 +763,9 @@ public class JavaAPI extends LanguageAPI {
      * corresponding scalar reference class.
      */
     public String runtimeReferenceTypeGetGetter(NativeType nativeType) {
-        return "gnatpolyglot_proxy2java_%s_getValue"
-                .formatted(TypenameGenerator.nativeReferenceTypename(nativeType));
+        return "gnatpolyglot_proxy2java_%s_getValue".formatted(
+            TypenameGenerator.nativeReferenceTypename(nativeType)
+        );
     }
 
     /**
@@ -751,8 +773,9 @@ public class JavaAPI extends LanguageAPI {
      * corresponding scalar reference class.
      */
     public String runtimeReferenceTypeGetSetter(NativeType nativeType) {
-        return "gnatpolyglot_proxy2java_%s_setValue"
-                .formatted(TypenameGenerator.nativeReferenceTypename(nativeType));
+        return "gnatpolyglot_proxy2java_%s_setValue".formatted(
+            TypenameGenerator.nativeReferenceTypename(nativeType)
+        );
     }
 
     /**
@@ -803,13 +826,16 @@ public class JavaAPI extends LanguageAPI {
                 case VOID -> "CallStaticVoidMethod";
                 default -> throw new UnsupportedOperationException("Unsupported native type");
             };
-        } else if (context.isClassType(returnedType)
-                || context.isStringType(returnedType)
-                || returnedType.isArray()) {
+        } else if (
+            context.isClassType(returnedType)
+            || context.isStringType(returnedType)
+            || returnedType.isArray()
+        ) {
             return "CallStaticObjectMethod";
         } else if (returnedType.isPointer()) {
-            if (context.isStringOrArray(returnedType.pointedType()))
-                return "CallStaticObjectMethod";
+            if (
+                context.isStringOrArray(returnedType.pointedType())
+            ) return "CallStaticObjectMethod";
             return "CallStaticLongMethod";
         }
         throw new UnsupportedOperationException("Unsupported type");
@@ -822,20 +848,24 @@ public class JavaAPI extends LanguageAPI {
      * declaration itself, or a reference to it.
      */
     public FunctionDecl getCloneCtor(ClassDecl classDecl, RoleKind roleKind) {
-        if (roleKind != RoleKind.ALLOC && roleKind != RoleKind.SHADOW_ALLOC)
-            throw new IllegalArgumentException("roleKind must be ALLOC or SHADOW_ALLOC");
+        if (
+            roleKind != RoleKind.ALLOC && roleKind != RoleKind.SHADOW_ALLOC
+        ) throw new IllegalArgumentException("roleKind must be ALLOC or SHADOW_ALLOC");
         TypeExpr paramType = classDecl.name.asTypeExpr();
-        List<TypeExpr> cpParams =
-                List.of(paramType, paramType.makeReference(false), paramType.makeReference(true));
-        return getMembers(classDecl).allocFunctions.stream()
-                .filter(f -> f.role.kind == roleKind)
-                .filter(f -> f.type.parameters.size() == 1)
-                .filter(
-                        f ->
-                                cpParams.stream()
-                                        .anyMatch(p -> p.equals(f.type.parameters.getFirst().type)))
-                .findFirst()
-                .orElse(null);
+        List<TypeExpr> cpParams = List.of(
+            paramType,
+            paramType.makeReference(false),
+            paramType.makeReference(true)
+        );
+        return getMembers(classDecl)
+            .allocFunctions.stream()
+            .filter(f -> f.role.kind == roleKind)
+            .filter(f -> f.type.parameters.size() == 1)
+            .filter(f ->
+                cpParams.stream().anyMatch(p -> p.equals(f.type.parameters.getFirst().type))
+            )
+            .findFirst()
+            .orElse(null);
     }
 
     public FunctionDecl getMatchingShadowAlloc(FunctionDecl alloc) {
@@ -844,10 +874,11 @@ public class JavaAPI extends LanguageAPI {
         }
         ClassDecl classDecl = (ClassDecl) context.getTypeDecl(alloc.role.type.getName());
         if (!classDecl.inheritability.isShadowable()) return null;
-        return getMembers(classDecl).allocFunctions.stream()
-                .filter(a -> a.role.kind == RoleKind.SHADOW_ALLOC && a.type.equals(alloc.type))
-                .findFirst()
-                .orElse(null);
+        return getMembers(classDecl)
+            .allocFunctions.stream()
+            .filter(a -> a.role.kind == RoleKind.SHADOW_ALLOC && a.type.equals(alloc.type))
+            .findFirst()
+            .orElse(null);
     }
 
     public String enumByteBufferGet(NativeType nativeType) {
@@ -857,7 +888,8 @@ public class JavaAPI extends LanguageAPI {
             case SINT32 -> "getInt";
             case SINT64 -> "getLong";
             default -> throw new UnsupportedOperationException(
-                    "enumerations of type %d are not supported".formatted(nativeType));
+                "enumerations of type %d are not supported".formatted(nativeType)
+            );
         };
     }
 
@@ -868,30 +900,36 @@ public class JavaAPI extends LanguageAPI {
             case SINT32 -> "putInt";
             case SINT64 -> "putLong";
             default -> throw new UnsupportedOperationException(
-                    "enumerations of type %d are not supported".formatted(nativeType));
+                "enumerations of type %d are not supported".formatted(nativeType)
+            );
         };
     }
 
     private String refFunctionName(TypeExpr typeExpr, String suffix) {
         if (typeExpr.isArray() && context.isNativeScalar(typeExpr.elementType())) {
             TypeDecl decl = context.getTypeDecl(typeExpr.getName());
-            if (decl instanceof NativeTypeDecl nativeDecl)
-                return ("gnatpolyglot_ada2java_%s_Ref_" + suffix)
-                        .formatted(TypenameGenerator.nativeArrayTypename(nativeDecl.nativeType));
+            if (decl instanceof NativeTypeDecl nativeDecl) return (
+                "gnatpolyglot_ada2java_%s_Ref_" + suffix
+            ).formatted(TypenameGenerator.nativeArrayTypename(nativeDecl.nativeType));
         } else if (context.isStringType(typeExpr)) {
             return "gnatpolyglot_ada2java_PolyglotString_Ref_" + suffix;
         }
-        FullyQualifiedName name =
-                typeExpr.isArray() ? typeExpr.elementType().getName() : typeExpr.getName();
-        return name.getParentFullyQualifiedName()
-                .join((n) -> n.getLastName().toLower(), "", "__", "_")
-                .concat(name.getLastName().toPascal())
-                .concat(
-                        typeExpr.isArray()
-                                ? typeExpr.elementType().isPointer() ? "__PtrArray" : "__Array"
-                                : "")
-                .concat("_Ref_")
-                .concat(suffix);
+        FullyQualifiedName name = typeExpr.isArray()
+            ? typeExpr.elementType().getName()
+            : typeExpr.getName();
+        return name
+            .getParentFullyQualifiedName()
+            .join(n -> n.getLastName().toLower(), "", "__", "_")
+            .concat(name.getLastName().toPascal())
+            .concat(
+                typeExpr.isArray()
+                    ? typeExpr.elementType().isPointer()
+                        ? "__PtrArray"
+                        : "__Array"
+                    : ""
+            )
+            .concat("_Ref_")
+            .concat(suffix);
     }
 
     public String refClassFunctionName(TypeExpr typeExpr) {
@@ -905,11 +943,9 @@ public class JavaAPI extends LanguageAPI {
     /** Return the name of the function to get the {@code jclass} for the given type name. */
     public String jclassFunctionName(FullyQualifiedName name) {
         Module mod = context.getModule(name);
-        if (mod != null)
-            return packagePath(mod).replace(".", "__")
-                    + "__"
-                    + name.getLastName().toPascal()
-                    + "Package";
+        if (mod != null) return (
+            packagePath(mod).replace(".", "__") + "__" + name.getLastName().toPascal() + "Package"
+        );
         return javaTypename(name.asTypeExpr()).replace(".", "__");
     }
 
@@ -921,31 +957,35 @@ public class JavaAPI extends LanguageAPI {
     int functionCounter = 0;
 
     public String getJavaGenericCallback(TypeExpr type) {
-        FunctionTypeExpr functionType =
-                (FunctionTypeExpr) (type.isArray() ? type.elementType() : type.referencedType());
+        FunctionTypeExpr functionType = (FunctionTypeExpr) (type.isArray()
+                ? type.elementType()
+                : type.referencedType());
         String typeSuffix = type.isReference() ? ".Ref" : type.isArray() ? ".Array" : "";
-        String genericParams =
-                Stream.concat(
-                                functionType.parameters.stream()
-                                        .map(p -> typenameGenerator.javaTypename(p.type, true)),
-                                returnsVoid(functionType)
-                                        ? Stream.of()
-                                        : Stream.of(javaCallbackReturnTypename(functionType)))
-                        .collect(Collectors.joining(", ", "<", ">"));
-        if (functionType.parameters.size() > 10)
-            throw new UnsupportedOperationException("Too many arguments");
+        String genericParams = Stream.concat(
+            functionType.parameters.stream().map(p -> typenameGenerator.javaTypename(p.type, true)),
+            returnsVoid(functionType)
+                ? Stream.of()
+                : Stream.of(javaCallbackReturnTypename(functionType))
+        ).collect(Collectors.joining(", ", "<", ">"));
+        if (functionType.parameters.size() > 10) throw new UnsupportedOperationException(
+            "Too many arguments"
+        );
         if (returnsVoid(functionType)) {
-            if (functionType.parameters.size() == 0)
-                return "com.adacore.gnatpolyglot.runtime.Functions.Consumer0" + typeSuffix;
-            return "com.adacore.gnatpolyglot.runtime.Functions.Consumer"
-                    + functionType.parameters.size()
-                    + typeSuffix
-                    + genericParams;
-        } else
-            return "com.adacore.gnatpolyglot.runtime.Functions.Function"
-                    + functionType.parameters.size()
-                    + typeSuffix
-                    + genericParams;
+            if (functionType.parameters.size() == 0) return (
+                "com.adacore.gnatpolyglot.runtime.Functions.Consumer0" + typeSuffix
+            );
+            return (
+                "com.adacore.gnatpolyglot.runtime.Functions.Consumer"
+                + functionType.parameters.size()
+                + typeSuffix
+                + genericParams
+            );
+        } else return (
+            "com.adacore.gnatpolyglot.runtime.Functions.Function"
+            + functionType.parameters.size()
+            + typeSuffix
+            + genericParams
+        );
     }
 
     /**
@@ -1039,13 +1079,14 @@ public class JavaAPI extends LanguageAPI {
 
     /** Return a string of the Java lambda that calls the Java native {@code callee} function. */
     public String buildCallbackLambda(FunctionTypeExpr functionType, String callbackData) {
-        StringBuilder builder =
-                new StringBuilder("(")
-                        .append(
-                                functionType.parameters.stream()
-                                        .map(p -> javaArgName(p.name))
-                                        .collect(Collectors.joining(", ")))
-                        .append(") -> {");
+        StringBuilder builder = new StringBuilder("(")
+            .append(
+                functionType.parameters
+                    .stream()
+                    .map(p -> javaArgName(p.name))
+                    .collect(Collectors.joining(", "))
+            )
+            .append(") -> {");
         // Make the conversion of java parameters
         for (var param : functionType.parameters) {
             builder.append(makeJavaParamConversion(param, false)).append(";");
@@ -1054,23 +1095,28 @@ public class JavaAPI extends LanguageAPI {
         ArrayList<String> args = new ArrayList<>();
         args.add(callbackData);
         String callee = basePackage() + ".Callbacks." + getJavaDownCallbackName(functionType);
-        functionType.parameters.stream().map(p -> javaValueName(p.name)).forEach(args::add);
+        functionType.parameters
+            .stream()
+            .map(p -> javaValueName(p.name))
+            .forEach(args::add);
         if (returnsVoid(functionType)) {
-            builder.append(JavaGenerator.makeCall(callee, args))
-                    .append(";")
-                    .append(basePackage())
-                    .append(".Library.raiseIfException();");
+            builder
+                .append(JavaGenerator.makeCall(callee, args))
+                .append(";")
+                .append(basePackage())
+                .append(".Library.raiseIfException();");
         } else {
             String lambdaReturnedValue = makeTemp(Name.fromCamel("lambda"), "returnedValue");
-            builder.append(javaNativeReturnTypename(functionType.returnType))
-                    .append(" ")
-                    .append(lambdaReturnedValue)
-                    .append(" = ")
-                    .append(JavaGenerator.makeCall(callee, args))
-                    .append(";\n")
-                    .append(basePackage())
-                    .append(".Library.raiseIfException();\n")
-                    .append(returnConverter.javaReturnStatement(functionType, lambdaReturnedValue));
+            builder
+                .append(javaNativeReturnTypename(functionType.returnType))
+                .append(" ")
+                .append(lambdaReturnedValue)
+                .append(" = ")
+                .append(JavaGenerator.makeCall(callee, args))
+                .append(";\n")
+                .append(basePackage())
+                .append(".Library.raiseIfException();\n")
+                .append(returnConverter.javaReturnStatement(functionType, lambdaReturnedValue));
         }
 
         return builder.append("}").toString();
@@ -1108,15 +1154,20 @@ public class JavaAPI extends LanguageAPI {
     public String instantiateObject(TypeExpr type, String data, Owner owner) {
         if (getContext().requiresIdentification(type)) {
             return JavaGenerator.makeCall(
-                            identificationFunction(type),
-                            List.of(
-                                    JavaGenerator.makeNew(
-                                            "com.adacore.gnatpolyglot.runtime.PolyglotData.Pointer",
-                                            List.of(data, javaOwner(owner)))))
-                    .toString();
+                identificationFunction(type),
+                List.of(
+                    JavaGenerator.makeNew(
+                        "com.adacore.gnatpolyglot.runtime.PolyglotData.Pointer",
+                        List.of(data, javaOwner(owner))
+                    )
+                )
+            ).toString();
         } else {
-            return JavaGenerator.makeObjectFromAddress(javaTypename(type), data, javaOwner(owner))
-                    .toString();
+            return JavaGenerator.makeObjectFromAddress(
+                javaTypename(type),
+                data,
+                javaOwner(owner)
+            ).toString();
         }
     }
 }

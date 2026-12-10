@@ -11,6 +11,7 @@ import java.util.Objects;
 
 /** Represent a function parameter. */
 public class Parameter implements ProxyObject {
+
     /** The name of the parameter. */
     @JsonProperty("name")
     public final Name name;
@@ -25,9 +26,10 @@ public class Parameter implements ProxyObject {
 
     @JsonCreator
     public Parameter(
-            @JsonProperty(value = "name", required = true) Name name,
-            @JsonProperty(value = "type", required = true) TypeExpr type,
-            @JsonProperty(value = "transfer", required = true) Transfer transfer) {
+        @JsonProperty(value = "name", required = true) Name name,
+        @JsonProperty(value = "type", required = true) TypeExpr type,
+        @JsonProperty(value = "transfer", required = true) Transfer transfer
+    ) {
         this.name = name;
         this.type = type;
         this.transfer = transfer;
@@ -41,9 +43,11 @@ public class Parameter implements ProxyObject {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (obj instanceof Parameter other) {
-            return Objects.deepEquals(name, other.name)
-                    && Objects.deepEquals(type, other.type)
-                    && Objects.deepEquals(transfer, other.transfer);
+            return (
+                Objects.deepEquals(name, other.name)
+                && Objects.deepEquals(type, other.type)
+                && Objects.deepEquals(transfer, other.transfer)
+            );
         }
         return false;
     }

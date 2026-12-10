@@ -69,8 +69,9 @@ public class ProxyValidator implements Callable<Integer> {
         private void validateTypeRef(String fieldName, FullyQualifiedName ref) {
             if (ref != null) {
                 location.add("." + fieldName);
-                if (context.getModule(ref) != null)
-                    addDiagnostic("referenced entity is not a type");
+                if (context.getModule(ref) != null) addDiagnostic(
+                    "referenced entity is not a type"
+                );
                 else if (context.getTypeDecl(ref) == null) addDiagnostic("type does not exist");
                 location.pop();
             }
@@ -126,7 +127,9 @@ public class ProxyValidator implements Callable<Integer> {
          * is null, add a diagnostic instead.
          */
         private <T extends ProxyObject> void validateNonNull(
-                String fieldName, List<T> proxyObjects) {
+            String fieldName,
+            List<T> proxyObjects
+        ) {
             location.add("." + fieldName);
             if (proxyObjects == null) addDiagnostic("cannot be null");
             else {
@@ -151,8 +154,9 @@ public class ProxyValidator implements Callable<Integer> {
                 for (int i = 0; i < proxy.modules.size(); i++) {
                     Module module = proxy.modules.get(i);
                     location.add("[" + i + "]");
-                    if (!context.register(module))
-                        addDiagnostic("an other module exists with the same name and parent");
+                    if (!context.register(module)) addDiagnostic(
+                        "an other module exists with the same name and parent"
+                    );
                     registerModuleDecls(module);
                     location.pop();
                 }
@@ -170,8 +174,9 @@ public class ProxyValidator implements Callable<Integer> {
                 for (int i = 0; i < module.declarations.size(); i++) {
                     if (module.declarations.get(i) instanceof TypeDecl typeDecl) {
                         location.add("[" + i + "]");
-                        if (!context.register(typeDecl))
-                            addDiagnostic("an other type exists with the same name and parent");
+                        if (!context.register(typeDecl)) addDiagnostic(
+                            "an other type exists with the same name and parent"
+                        );
                         location.pop();
                     }
                 }
@@ -203,8 +208,9 @@ public class ProxyValidator implements Callable<Integer> {
                 TypeDecl decl = context.getTypeDecl(role.type.getName());
                 if (decl instanceof ClassDecl classDecl) {
                     if (role.field != null) {
-                        if (!classDecl.fields.stream().anyMatch(f -> f.name.equals(role.field)))
-                            addDiagnostic(".field", "the field does not exist");
+                        if (
+                            !classDecl.fields.stream().anyMatch(f -> f.name.equals(role.field))
+                        ) addDiagnostic(".field", "the field does not exist");
                     }
                     if (!context.register(functionDecl)) {
                         addDiagnostic(".kind", "a function already has a similar role");
@@ -217,12 +223,14 @@ public class ProxyValidator implements Callable<Integer> {
                 location.pop();
             }
 
-            if (functionDecl.overridability != Overridability.ABSTRACT
-                    && functionDecl.symbol == null)
-                addDiagnostic(".symbol", "non abstract functions must have a symbol");
-            else if (functionDecl.overridability == Overridability.ABSTRACT
-                    && functionDecl.symbol != null)
-                addDiagnostic(".symbol", "abstract functions cannot have a symbol");
+            if (
+                functionDecl.overridability != Overridability.ABSTRACT
+                && functionDecl.symbol == null
+            ) addDiagnostic(".symbol", "non abstract functions must have a symbol");
+            else if (
+                functionDecl.overridability == Overridability.ABSTRACT
+                && functionDecl.symbol != null
+            ) addDiagnostic(".symbol", "abstract functions cannot have a symbol");
             if (functionDecl.symbol != null && !symbols.add(functionDecl.symbol)) {
                 addDiagnostic(".symbol", "duplicate symbol");
             }
@@ -254,10 +262,14 @@ public class ProxyValidator implements Callable<Integer> {
             visitOptional("parent", classDecl.parent);
             if (classDecl.parent != null) {
                 validateTypeRef("parent", classDecl.parent);
-                if (!(context.getTypeDecl(classDecl.parent) instanceof ClassDecl))
-                    addDiagnostic(".parent", "must inherit from a class");
-                else if (!isSaneClass(classDecl))
-                    addDiagnostic(".parent", "class inheritance is not sane");
+                if (!(context.getTypeDecl(classDecl.parent) instanceof ClassDecl)) addDiagnostic(
+                    ".parent",
+                    "must inherit from a class"
+                );
+                else if (!isSaneClass(classDecl)) addDiagnostic(
+                    ".parent",
+                    "class inheritance is not sane"
+                );
             }
 
             validateNonNull("fields", classDecl.fields);
@@ -266,8 +278,9 @@ public class ProxyValidator implements Callable<Integer> {
                 HashSet<Name> fieldNames = new HashSet<>(classDecl.fields.size());
                 for (int i = 0; i < classDecl.fields.size(); i++) {
                     location.add("[" + i + "]");
-                    if (!fieldNames.add(classDecl.fields.get(i).name))
-                        addDiagnostic("duplicate field");
+                    if (!fieldNames.add(classDecl.fields.get(i).name)) addDiagnostic(
+                        "duplicate field"
+                    );
                     location.pop();
                 }
                 location.pop();
@@ -293,10 +306,12 @@ public class ProxyValidator implements Callable<Integer> {
                 HashSet<Name> names = new HashSet<>(0);
                 for (int i = 0; i < enumerationDecl.items.size(); i++) {
                     location.add("[" + i + "]");
-                    if (!values.add(enumerationDecl.items.get(i).value))
-                        addDiagnostic("duplicate item value in enumeration");
-                    if (!names.add(enumerationDecl.items.get(i).name))
-                        addDiagnostic("duplicate item name in enumeration");
+                    if (!values.add(enumerationDecl.items.get(i).value)) addDiagnostic(
+                        "duplicate item value in enumeration"
+                    );
+                    if (!names.add(enumerationDecl.items.get(i).name)) addDiagnostic(
+                        "duplicate item name in enumeration"
+                    );
                     location.pop();
                 }
                 location.pop();
@@ -310,10 +325,14 @@ public class ProxyValidator implements Callable<Integer> {
             validateNonNull("name", exceptionDecl.name);
             validateNonNull("doc", exceptionDecl.doc);
 
-            if (exceptionDecl.enumValue == 0)
-                addDiagnostic(".enum_value", "value is reserved for anonymous exceptions");
-            else if (!exceptionValues.add(exceptionDecl.enumValue))
-                addDiagnostic(".enum_value", "duplicate exception enumeration value");
+            if (exceptionDecl.enumValue == 0) addDiagnostic(
+                ".enum_value",
+                "value is reserved for anonymous exceptions"
+            );
+            else if (!exceptionValues.add(exceptionDecl.enumValue)) addDiagnostic(
+                ".enum_value",
+                "duplicate exception enumeration value"
+            );
 
             return Boolean.valueOf(diagnostics.isEmpty());
         }
@@ -331,8 +350,9 @@ public class ProxyValidator implements Callable<Integer> {
             validateNonNull("kind", role.kind);
             // The ``field`` field should only be non null when ``kind`` is ``GETTER`` or ``SETTER``
             location.add(".field");
-            if (role.field != null && role.kind != RoleKind.GETTER && role.kind != RoleKind.SETTER)
-                addDiagnostic("must be null when role is neither `getter` nor `setter`");
+            if (
+                role.field != null && role.kind != RoleKind.GETTER && role.kind != RoleKind.SETTER
+            ) addDiagnostic("must be null when role is neither `getter` nor `setter`");
             location.pop();
 
             return Boolean.valueOf(diagnostics.isEmpty());
@@ -417,9 +437,10 @@ public class ProxyValidator implements Callable<Integer> {
     }
 
     @Option(
-            names = {"-h", "--help"},
-            usageHelp = true,
-            description = "display sub-command usage and exit")
+        names = { "-h", "--help" },
+        usageHelp = true,
+        description = "display sub-command usage and exit"
+    )
     boolean helpRequested;
 
     @Parameters(index = "0", paramLabel = "json_proxy", description = "json file of the proxy")
@@ -441,8 +462,9 @@ public class ProxyValidator implements Callable<Integer> {
     public static ProxyContext validateAndGetContext(Proxy proxy) throws ProxyException {
         Validator validator = new Validator();
         validator.visit(proxy);
-        if (!validator.getDiagnostics().isEmpty())
-            throw new ProxyException(validator.getDiagnostics());
+        if (!validator.getDiagnostics().isEmpty()) throw new ProxyException(
+            validator.getDiagnostics()
+        );
         return validator.context;
     }
 

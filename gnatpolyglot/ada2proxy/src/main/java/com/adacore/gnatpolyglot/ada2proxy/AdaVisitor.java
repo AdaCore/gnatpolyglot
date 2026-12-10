@@ -65,9 +65,8 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
         // arguments, so the ownership does not matter. Only access types need some
         // ownership information.
         return new Transfer(
-                type.pIsAccessType(Libadalang.AdaNode.NONE)
-                        ? RequiredOwner.LIBRARY
-                        : RequiredOwner.ANY);
+            type.pIsAccessType(Libadalang.AdaNode.NONE) ? RequiredOwner.LIBRARY : RequiredOwner.ANY
+        );
     }
 
     /** Return the {@link Owner} when a value of type {@code type} is returned in the proxy. */
@@ -80,8 +79,9 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
             // Record and Array value types are allocated on the heap before being returned from the
             // Ada glue. Since the copy is performed after the called Ada function has returned, we
             // know for sure that the user is the only owner of that heap value.
-            if (AdaTypeMatcher.isBindedAsClass(type) || type.pIsArrayType(Libadalang.AdaNode.NONE))
-                return Owner.USER;
+            if (
+                AdaTypeMatcher.isBindedAsClass(type) || type.pIsArrayType(Libadalang.AdaNode.NONE)
+            ) return Owner.USER;
         }
         return Owner.UNKNOWN;
     }
@@ -99,22 +99,23 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
         builder.append("_PU");
 
         // If the name is an operator, use the predefined proxy name.
-        if (spec.pName().pIsOperatorName())
-            builder.append(
-                            spec.pParentBasicDecl()
-                                    .pParentBasicDecl()
-                                    .pFullyQualifiedName()
-                                    .replace(".", "_"))
-                    .append(
-                            AdaAPI.functionProxyName(spec.pName().pCanonicalText().text)
-                                    .toPascalWithUnderscore());
+        if (spec.pName().pIsOperatorName()) builder
+            .append(
+                spec.pParentBasicDecl().pParentBasicDecl().pFullyQualifiedName().replace(".", "_")
+            )
+            .append(
+                AdaAPI.functionProxyName(
+                    spec.pName().pCanonicalText().text
+                ).toPascalWithUnderscore()
+            );
         else builder.append(spec.pName().pFullyQualifiedName().replace(".", "_"));
 
         if (spec.pReturnType(spec).isNone()) {
             builder.append("Void");
         } else {
             builder.append(
-                    spec.pReturnType(spec).pSpecificType().pFullyQualifiedName().replace(".", "_"));
+                spec.pReturnType(spec).pSpecificType().pFullyQualifiedName().replace(".", "_")
+            );
         }
         String res = builder.toString();
         int count = 0;
@@ -168,13 +169,17 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
     }
 
     public static boolean isPrivateUnit(Libadalang.AnalysisUnit unit) {
-        if (unit.getRoot() instanceof Libadalang.CompilationUnit cu
-                && cu.fBody() instanceof Libadalang.LibraryItem li
-                && li.pTopLevelDecl(unit) instanceof Libadalang.BasePackageDecl packageDecl) {
+        if (
+            unit.getRoot() instanceof Libadalang.CompilationUnit cu
+            && cu.fBody() instanceof Libadalang.LibraryItem li
+            && li.pTopLevelDecl(unit) instanceof Libadalang.BasePackageDecl packageDecl
+        ) {
             boolean isPrivate = li.fHasPrivate().pAsBool();
             // Verify that the parent is not a private package either
-            if (!isPrivate
-                    && packageDecl.fPackageName().fName() instanceof Libadalang.DottedName name) {
+            if (
+                !isPrivate
+                && packageDecl.fPackageName().fName() instanceof Libadalang.DottedName name
+            ) {
                 return isPrivateUnit(name.fPrefix().pReferencedDecl(false).getUnit());
             }
             return isPrivate;
@@ -187,10 +192,10 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
         Libadalang.BasicDecl parent = decl.pParentBasicDecl();
         while (!parent.isNone()) {
             if (parent instanceof Libadalang.BasePackageDecl packageDecl) return packageDecl;
-            if (parent instanceof Libadalang.GenericPackageInstantiation inst
-                    && inst.pDesignatedGenericDecl()
-                            instanceof Libadalang.GenericPackageDecl genPack)
-                return genPack.fPackageDecl();
+            if (
+                parent instanceof Libadalang.GenericPackageInstantiation inst
+                && inst.pDesignatedGenericDecl() instanceof Libadalang.GenericPackageDecl genPack
+            ) return genPack.fPackageDecl();
             parent = parent.pParentBasicDecl();
         }
         AdaScanner.warning(new UnbindableDeclException(decl, "Could not find a parent package"));
@@ -217,14 +222,16 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
         List<Package> packages = new ArrayList<>();
         while (!queuedDecls.isEmpty()) {
             Libadalang.BasicDecl decl = queuedDecls.poll();
-            if (decl instanceof Libadalang.PackageDecl p
-                    && !p.getUnit().equals(p.pStandardUnit())) {
+            if (
+                decl instanceof Libadalang.PackageDecl p && !p.getUnit().equals(p.pStandardUnit())
+            ) {
                 if (mappedPackages.containsKey(p)) continue;
                 packages.addAll(analyzeSpec(p.getUnit()));
             } else if (decl instanceof Libadalang.GenericPackageInternal p) {
                 if (mappedPackages.containsKey(p)) continue;
                 packages.addAll(
-                        analyzeSpec(p.pParentBasicDecl().pGenericInstantiations()[0].getUnit()));
+                    analyzeSpec(p.pParentBasicDecl().pGenericInstantiations()[0].getUnit())
+                );
             } else if (!decl.getUnit().equals(decl.pStandardUnit())) {
                 enqueueDecl(getOwningPackage(decl));
             }
@@ -234,10 +241,10 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
 
     @Override
     protected Function<Libadalang.AdaNode, Void> createDefaultBehavior() {
-        return (node) -> {
+        return node -> {
             Stream.of(node.children())
-                    .filter(Predicate.not(Libadalang.AdaNode::isNone))
-                    .forEach((c) -> c.accept(this));
+                .filter(Predicate.not(Libadalang.AdaNode::isNone))
+                .forEach(c -> c.accept(this));
             return null;
         };
     }
@@ -263,17 +270,18 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
      * overloaded.
      */
     private List<List<Subprogram>> getOverloads() {
-        return declarations.stream()
-                .filter(d -> d instanceof Subprogram)
-                .map(d -> (Subprogram) d)
-                // Group functions by their name
-                .collect(Collectors.groupingBy(d -> d.name))
-                .entrySet()
-                .stream()
-                // Ignore functions that have no overloads
-                .filter(e -> e.getValue().size() > 1)
-                .map(Entry::getValue)
-                .toList();
+        return declarations
+            .stream()
+            .filter(d -> d instanceof Subprogram)
+            .map(d -> (Subprogram) d)
+            // Group functions by their name
+            .collect(Collectors.groupingBy(d -> d.name))
+            .entrySet()
+            .stream()
+            // Ignore functions that have no overloads
+            .filter(e -> e.getValue().size() > 1)
+            .map(Entry::getValue)
+            .toList();
     }
 
     /**
@@ -281,8 +289,9 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
      * their return type.
      */
     public boolean hasNamingConflict(Subprogram lhs, Subprogram rhs) {
-        if (!lhs.name.equals(rhs.name) || lhs.parameters.size() != rhs.parameters.size())
-            return false;
+        if (
+            !lhs.name.equals(rhs.name) || lhs.parameters.size() != rhs.parameters.size()
+        ) return false;
         for (int i = 0; i < lhs.parameters.size(); i++) {
             if (!lhs.parameters.get(i).equals(rhs.parameters.get(i))) return false;
         }
@@ -298,8 +307,10 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
     public void resolveNameConflicts() {
         for (var overloads : getOverloads()) {
             Subprogram firstSubp = overloads.get(0);
-            boolean needsRenaming =
-                    overloads.stream().skip(1).anyMatch(sp -> hasNamingConflict(firstSubp, sp));
+            boolean needsRenaming = overloads
+                .stream()
+                .skip(1)
+                .anyMatch(sp -> hasNamingConflict(firstSubp, sp));
             // If any subprogram return type differ in the list of overload, add the return type as
             // the prefix of the subprogram's name in the proxy.
             //
@@ -312,12 +323,13 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
                     if (subp.getReturnType().isNone()) {
                         prefix = NativeType.VOID.declaration.name.getLastName();
                     } else {
-                        prefix =
-                                Name.fromLower(
-                                        subp.getReturnType()
-                                                .pCanonicalFullyQualifiedName()
-                                                .replace(".", "_")
-                                                .replace("'", "_"));
+                        prefix = Name.fromLower(
+                            subp
+                                .getReturnType()
+                                .pCanonicalFullyQualifiedName()
+                                .replace(".", "_")
+                                .replace("'", "_")
+                        );
                     }
                     subp.name = prefix.concat(subp.name);
                 }
@@ -336,18 +348,18 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
             for (int i = 0; i < overloads.size(); i++) {
                 Subprogram subp = overloads.get(i);
                 for (var other : overloads.stream().skip(i + 1).toList()) {
-                    var subpParams =
-                            subp.parameters.stream()
-                                    .map(p -> AdaAPI.makeTypeExpr(p.getType()))
-                                    .toList();
-                    var otherParams =
-                            other.parameters.stream()
-                                    .map(p -> AdaAPI.makeTypeExpr(p.getType()))
-                                    .toList();
+                    var subpParams = subp.parameters
+                        .stream()
+                        .map(p -> AdaAPI.makeTypeExpr(p.getType()))
+                        .toList();
+                    var otherParams = other.parameters
+                        .stream()
+                        .map(p -> AdaAPI.makeTypeExpr(p.getType()))
+                        .toList();
                     if (subp.name.equals(other.name) && subpParams.equals(otherParams)) {
-                        other.name =
-                                Name.fromLower(
-                                        other.name.toLower() + "_" + String.valueOf(renameNum));
+                        other.name = Name.fromLower(
+                            other.name.toLower() + "_" + String.valueOf(renameNum)
+                        );
                         renameNum += 1;
                     }
                 }
@@ -415,18 +427,20 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
     /** Return whether ``subp`` is dot callable with ``type``. */
     private boolean isDotCallable(Libadalang.BaseSubpSpec spec, Libadalang.BaseTypeDecl type) {
         // TODO: When eng/libadalang/libadalang#1547 is resoled, use the new property.
-        return !type.isNone()
-                // Native and array types do not create new types in the proxy, so we cannot attach
-                // methods
-                && AdaAPI.checkNativeType(type) == null
-                && !type.pIsEnumType(Libadalang.AdaNode.NONE)
-                && !type.pIsArrayType(Libadalang.AdaNode.NONE)
-                && !type.pIsAccessType(Libadalang.AdaNode.NONE)
-                // The subprogram must be declared in the same package as the type.
-                && type.pParentBasicDecl().equals(spec.pParentBasicDecl().pParentBasicDecl())
-                // The first argument of the subprogram must be compatible with the primitive type.
-                && spec.pParams().length != 0
-                && (spec.pParamTypes(spec)[0].pMatchingType(type, spec));
+        return (
+            !type.isNone()
+            // Native and array types do not create new types in the proxy, so we cannot attach
+            // methods
+            && AdaAPI.checkNativeType(type) == null
+            && !type.pIsEnumType(Libadalang.AdaNode.NONE)
+            && !type.pIsArrayType(Libadalang.AdaNode.NONE)
+            && !type.pIsAccessType(Libadalang.AdaNode.NONE)
+            // The subprogram must be declared in the same package as the type.
+            && type.pParentBasicDecl().equals(spec.pParentBasicDecl().pParentBasicDecl())
+            // The first argument of the subprogram must be compatible with the primitive type.
+            && spec.pParams().length != 0
+            && (spec.pParamTypes(spec)[0].pMatchingType(type, spec))
+        );
     }
 
     public void processSubprogram(Libadalang.BasicDecl node) {
@@ -457,8 +471,11 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
             Libadalang.BaseTypeDecl previousPart = primitiveType.pPreviousPart(false);
             if (!previousPart.isNone()) primitiveType = previousPart;
         }
-        if (isDotCallable(spec, primitiveType))
-            role = new Role(RoleKind.METHOD, AdaAPI.makeTypeExpr(primitiveType), null);
+        if (isDotCallable(spec, primitiveType)) role = new Role(
+            RoleKind.METHOD,
+            AdaAPI.makeTypeExpr(primitiveType),
+            null
+        );
 
         // Get the list of parameters.
         List<SubpParam> parameters = new ArrayList<>();
@@ -475,7 +492,8 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
             // For each parameter declared in the spec, add a parameter.
             for (var p : paramSpec.pDefiningNames())
                 parameters.add(
-                        new SubpParam(paramSpec, AdaAPI.getName(p), transfer, types[typeIndex++]));
+                    new SubpParam(paramSpec, AdaAPI.getName(p), transfer, types[typeIndex++])
+                );
         }
 
         Libadalang.BaseTypeDecl returnType = spec.pReturnType(node);
@@ -493,7 +511,7 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
             // TODO: We should not have to edit the role of this function. This is caused by
             // node synthetisation in LAL creating invalid results of some property.
             Libadalang.BasicSubpDecl correspondingNeqSubprogram =
-                    node.pCorrespondingNeqSubprogram();
+                node.pCorrespondingNeqSubprogram();
             processSubprogram(correspondingNeqSubprogram);
             ((Subprogram) mappedDecls.get(correspondingNeqSubprogram)).role = role;
         }
@@ -569,12 +587,12 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
                 discriminants.add(new Component(disc, AdaAPI.getName(name)));
             }
         }
-        rec =
-                new Record(
-                        parentDecl,
-                        AdaAPI.getName(parentDecl.pDefiningName()),
-                        components,
-                        discriminants);
+        rec = new Record(
+            parentDecl,
+            AdaAPI.getName(parentDecl.pDefiningName()),
+            components,
+            discriminants
+        );
         mappedDecls.put(parentDecl, rec);
         return rec;
     }
@@ -604,12 +622,13 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
      * package, or inherited from specialized parent in the private definition of the type.
      */
     private void visitPrivateOverrides(
-            Libadalang.BaseTypeDecl publicPart, Libadalang.BaseTypeDecl privatePart) {
-        var publicSubpRoots =
-                Stream.of(publicPart.pGetPrimitives(true, false))
-                        .filter(p -> p.pIsVisible(publicPart))
-                        .flatMap(p -> Stream.of(p.pRootSubpDeclarations(publicPart, false)))
-                        .toList();
+        Libadalang.BaseTypeDecl publicPart,
+        Libadalang.BaseTypeDecl privatePart
+    ) {
+        var publicSubpRoots = Stream.of(publicPart.pGetPrimitives(true, false))
+            .filter(p -> p.pIsVisible(publicPart))
+            .flatMap(p -> Stream.of(p.pRootSubpDeclarations(publicPart, false)))
+            .toList();
         var privatePrimitives = Stream.of(privatePart.pGetPrimitives(false, false)).toList();
 
         for (var prim : privatePrimitives) {
@@ -664,17 +683,21 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
             // The parent type could be located in an ada unit that was not already processed. If
             // that is the case, then process the parent type, but do not register it.
             Record rec = makeRecord(node.fRecordExtension(), parentDecl);
-            Libadalang.TypeDecl parentType =
-                    (Libadalang.TypeDecl)
-                            node.fSubtypeIndication().pDesignatedTypeDecl().pBaseSubtype(node);
+            Libadalang.TypeDecl parentType = (Libadalang.TypeDecl) node
+                .fSubtypeIndication()
+                .pDesignatedTypeDecl()
+                .pBaseSubtype(node);
 
             if (!parentType.isNone()) {
-                if (parentType.fTypeDef() instanceof Libadalang.DerivedTypeDef derived)
-                    rec.parent = makeRecord(derived.fRecordExtension(), parentType);
-                else if (parentType.fTypeDef() instanceof Libadalang.RecordTypeDef subrec)
-                    rec.parent = makeRecord(subrec.fRecordDef(), parentType);
-                else if (parentType.pIsPrivate())
-                    rec.parent = makeRecord(BaseRecordDef.NONE, parentType);
+                if (parentType.fTypeDef() instanceof Libadalang.DerivedTypeDef derived) rec.parent =
+                    makeRecord(derived.fRecordExtension(), parentType);
+                else if (
+                    parentType.fTypeDef() instanceof Libadalang.RecordTypeDef subrec
+                ) rec.parent = makeRecord(subrec.fRecordDef(), parentType);
+                else if (parentType.pIsPrivate()) rec.parent = makeRecord(
+                    BaseRecordDef.NONE,
+                    parentType
+                );
                 else throw new RuntimeException("Could not process parent type");
                 enqueueDecl(parentType);
                 rec.parent.childTypes.add(rec);
@@ -683,15 +706,17 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
             declarations.add(rec);
 
             Libadalang.BaseTypeDecl privatePart = parentDecl.pNextPart();
-            if (!privatePart.isNone() && !privatePart.pBaseType(privatePart).equals(privatePart))
-                // Some primitives are possibly overriden by the type inherited in the private part
-                visitPrivateOverrides(parentDecl, privatePart);
+            if (
+                !privatePart.isNone() && !privatePart.pBaseType(privatePart).equals(privatePart) // Some primitives are possibly overriden by the type inherited in the private part
+            ) visitPrivateOverrides(parentDecl, privatePart);
             else {
                 // Some primitive overrides could be hidden in the private part.
                 visitPrivateOverrides(parentDecl, parentDecl);
             }
-        } else if (parentDecl.pIsRecordType(Libadalang.AdaNode.NONE)
-                || AdaTypeMatcher.isPrivate(parentDecl)) {
+        } else if (
+            parentDecl.pIsRecordType(Libadalang.AdaNode.NONE)
+            || AdaTypeMatcher.isPrivate(parentDecl)
+        ) {
             // If the parent is a non-tagged record, simply copy the fields of the root type.
             Libadalang.TypeDecl rootType = (Libadalang.TypeDecl) parentDecl.pRootType(node);
             if (rootType.fTypeDef() instanceof Libadalang.RecordTypeDef recordDef) {
@@ -718,8 +743,9 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
             for (var prim : parentDecl.pGetPrimitives(false, false)) {
                 if (!(prim instanceof Libadalang.EnumLiteralDecl)) visitDecl(prim);
             }
-        } else if (!parentDecl.pIsScalarType(Libadalang.AdaNode.NONE))
-            throw new IllegalArgumentException("Unsupported derivation of types " + node);
+        } else if (
+            !parentDecl.pIsScalarType(Libadalang.AdaNode.NONE)
+        ) throw new IllegalArgumentException("Unsupported derivation of types " + node);
 
         return null;
     }
@@ -727,8 +753,10 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
     @Override
     public Void visit(Libadalang.ArrayTypeDef node) {
         Libadalang.TypeDecl parentDecl = (Libadalang.TypeDecl) node.pParentBasicDecl();
-        Libadalang.BaseTypeDecl componentType =
-                node.fComponentType().fTypeExpr().pDesignatedTypeDecl();
+        Libadalang.BaseTypeDecl componentType = node
+            .fComponentType()
+            .fTypeExpr()
+            .pDesignatedTypeDecl();
         if (!parentDecl.pGetAspectAssoc(Libadalang.Symbol.create("pack")).isNone()) {
             // TODO: create a record
         } else {
@@ -747,8 +775,12 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
 
         if (node.fRenames().isNone()) {
             for (var dn : node.pDefiningNames()) {
-                AdaException exception =
-                        new AdaException(AdaAPI.getName(dn), node, dn, exceptionNumber++);
+                AdaException exception = new AdaException(
+                    AdaAPI.getName(dn),
+                    node,
+                    dn,
+                    exceptionNumber++
+                );
                 declarations.add(exception);
                 mappedDecls.put(node, exception);
             }
@@ -761,26 +793,25 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
 
     private boolean contains(List<Libadalang.EvalDiscreteRange> ranges, int enumPos) {
         BigInteger value = BigInteger.valueOf(enumPos);
-        return ranges.stream()
-                .anyMatch(
-                        r -> value.compareTo(r.lowBound) >= 0 && value.compareTo(r.highBound) <= 0);
+        return ranges
+            .stream()
+            .anyMatch(r -> value.compareTo(r.lowBound) >= 0 && value.compareTo(r.highBound) <= 0);
     }
 
     private EnumType createEnumType(Libadalang.TypeDecl decl) {
         List<Libadalang.EvalDiscreteRange> ranges = List.of(decl.pDiscreteStaticValues());
-        List<EnumLiteral> enumValues =
-                Stream.of(decl.pGetPrimitives(false, false))
-                        .filter(p -> p instanceof Libadalang.EnumLiteralDecl)
-                        .map(p -> (Libadalang.EnumLiteralDecl) p)
-                        .filter(lit -> contains(ranges, lit.childIndex()))
-                        .map(
-                                lit -> {
-                                    return new EnumLiteral(
-                                            lit,
-                                            AdaAPI.getName(lit.pDefiningName()),
-                                            lit.pEnumRep().longValue());
-                                })
-                        .toList();
+        List<EnumLiteral> enumValues = Stream.of(decl.pGetPrimitives(false, false))
+            .filter(p -> p instanceof Libadalang.EnumLiteralDecl)
+            .map(p -> (Libadalang.EnumLiteralDecl) p)
+            .filter(lit -> contains(ranges, lit.childIndex()))
+            .map(lit -> {
+                return new EnumLiteral(
+                    lit,
+                    AdaAPI.getName(lit.pDefiningName()),
+                    lit.pEnumRep().longValue()
+                );
+            })
+            .toList();
         return new EnumType(decl, AdaAPI.getName(decl.pDefiningName()), enumValues);
     }
 
@@ -845,7 +876,8 @@ public class AdaVisitor extends Libadalang.DefaultVisitor<Void> {
     @Override
     public Void visit(Libadalang.GenericPackageInstantiation node) {
         visitPackage(
-                ((Libadalang.GenericPackageDecl) node.pDesignatedGenericDecl()).fPackageDecl());
+            ((Libadalang.GenericPackageDecl) node.pDesignatedGenericDecl()).fPackageDecl()
+        );
         return null;
     }
 }

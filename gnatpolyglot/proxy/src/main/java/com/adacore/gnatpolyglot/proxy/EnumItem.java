@@ -10,6 +10,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 /** Represent a C-like enumeration value. */
 public class EnumItem implements ProxyObject {
+
     /** Name of the enumeration item. */
     @JsonProperty("name")
     public final Name name;
@@ -24,9 +25,10 @@ public class EnumItem implements ProxyObject {
 
     @JsonCreator
     public EnumItem(
-            @JsonProperty(value = "name", required = true) Name name,
-            @JsonProperty(value = "value", required = true) long value,
-            @JsonProperty(value = "doc", required = true) String doc) {
+        @JsonProperty(value = "name", required = true) Name name,
+        @JsonProperty(value = "value", required = true) long value,
+        @JsonProperty(value = "doc", required = true) String doc
+    ) {
         this.name = name;
         this.value = value;
         this.doc = doc;

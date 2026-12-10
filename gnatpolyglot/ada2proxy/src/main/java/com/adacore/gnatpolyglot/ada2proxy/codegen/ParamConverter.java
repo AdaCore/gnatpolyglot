@@ -16,6 +16,7 @@ import java.util.List;
 public class ParamConverter {
 
     private class Worker implements TypeWorker<String> {
+
         private Name name;
         private boolean isOutMode;
         private boolean isAliased;
@@ -26,11 +27,12 @@ public class ParamConverter {
         private String typename;
 
         public Worker(
-                Name name,
-                BaseTypeDecl type,
-                boolean isOutMode,
-                boolean isAliased,
-                boolean isStored) {
+            Name name,
+            BaseTypeDecl type,
+            boolean isOutMode,
+            boolean isAliased,
+            boolean isStored
+        ) {
             this.name = name;
             this.isOutMode = isOutMode;
             this.isAliased = isAliased;
@@ -44,14 +46,14 @@ public class ParamConverter {
 
         public String makeScalarOutParam() {
             return new StringBuilder(valueName)
-                    .append(" : ")
-                    .append(isAliased ? "aliased " : "")
-                    .append(typename)
-                    .append(" with Address => ")
-                    .append(argName)
-                    .append(";\n")
-                    .append(AdaGenerator.makeImport(valueName))
-                    .toString();
+                .append(" : ")
+                .append(isAliased ? "aliased " : "")
+                .append(typename)
+                .append(" with Address => ")
+                .append(argName)
+                .append(";\n")
+                .append(AdaGenerator.makeImport(valueName))
+                .toString();
         }
 
         @Override
@@ -61,12 +63,12 @@ public class ParamConverter {
             // ${valueName} : ${typename} := ${typename} (${argName})
             if (isOutMode) return makeScalarOutParam();
             return new StringBuilder(valueName)
-                    .append(" : ")
-                    .append(isAliased ? "aliased " : "")
-                    .append(typename)
-                    .append(" := ")
-                    .append(AdaGenerator.makeCast(type, argName))
-                    .toString();
+                .append(" : ")
+                .append(isAliased ? "aliased " : "")
+                .append(typename)
+                .append(" := ")
+                .append(AdaGenerator.makeCast(type, argName))
+                .toString();
         }
 
         @Override
@@ -76,11 +78,11 @@ public class ParamConverter {
             // ${valueName} : ${typename} := 0 /= ${argName}
             if (isOutMode) return makeScalarOutParam();
             return new StringBuilder(valueName)
-                    .append(" : ")
-                    .append(typename)
-                    .append(" := 0 /= ")
-                    .append(argName)
-                    .toString();
+                .append(" : ")
+                .append(typename)
+                .append(" := 0 /= ")
+                .append(argName)
+                .toString();
         }
 
         @Override
@@ -91,14 +93,16 @@ public class ParamConverter {
             // ${valueName} : ${typename} := ${typename} (Interfaces.C.To_Ada (${argName}))
             if (isOutMode) return makeScalarOutParam();
             return new StringBuilder(valueName)
-                    .append(" : ")
-                    .append(typename)
-                    .append(" := ")
-                    .append(
-                            AdaGenerator.makeCast(
-                                    type,
-                                    AdaGenerator.makeCall("Interfaces.C.To_Ada", List.of(argName))))
-                    .toString();
+                .append(" : ")
+                .append(typename)
+                .append(" := ")
+                .append(
+                    AdaGenerator.makeCast(
+                        type,
+                        AdaGenerator.makeCall("Interfaces.C.To_Ada", List.of(argName))
+                    )
+                )
+                .toString();
         }
 
         @Override
@@ -108,14 +112,14 @@ public class ParamConverter {
             // ${valueName} : ${typename} := ${typename}'Enum_Val (${argName})
             if (isOutMode) return makeScalarOutParam();
             return new StringBuilder(valueName)
-                    .append(" : ")
-                    .append(typename)
-                    .append(" := ")
-                    .append(typename)
-                    .append("'Enum_Val (")
-                    .append(argName)
-                    .append(")")
-                    .toString();
+                .append(" : ")
+                .append(typename)
+                .append(" := ")
+                .append(typename)
+                .append("'Enum_Val (")
+                .append(argName)
+                .append(")")
+                .toString();
         }
 
         @Override
@@ -138,27 +142,25 @@ public class ParamConverter {
             String converter = api.makeTemp(name, "Converter");
             String tempAccess = api.makeTemp(name, "Access");
             return new StringBuilder("type ")
-                    .append(accessType)
-                    .append(" is access all ")
-                    .append(typename)
-                    .append(";\n")
-                    .append(
-                            AdaGenerator.uncheckedConverter(
-                                    converter, "System.Address", accessType))
-                    .append(";\n")
-                    .append(tempAccess)
-                    .append(" : ")
-                    .append(accessType)
-                    .append(" := ")
-                    .append(AdaGenerator.makeCall(converter, List.of(argName)))
-                    .append(";\n")
-                    .append(valueName)
-                    .append(" : ")
-                    .append(typename)
-                    .append(" renames ")
-                    .append(tempAccess)
-                    .append(".all")
-                    .toString();
+                .append(accessType)
+                .append(" is access all ")
+                .append(typename)
+                .append(";\n")
+                .append(AdaGenerator.uncheckedConverter(converter, "System.Address", accessType))
+                .append(";\n")
+                .append(tempAccess)
+                .append(" : ")
+                .append(accessType)
+                .append(" := ")
+                .append(AdaGenerator.makeCall(converter, List.of(argName)))
+                .append(";\n")
+                .append(valueName)
+                .append(" : ")
+                .append(typename)
+                .append(" renames ")
+                .append(tempAccess)
+                .append(".all")
+                .toString();
         }
 
         @Override
@@ -185,39 +187,43 @@ public class ParamConverter {
                 //
                 // type ${arrayType} is new ${typename} (${bounds});
                 arrayType = api.makeTemp(name, "Constrained_Array");
-                builder.append("type ")
-                        .append(arrayType)
-                        .append(" is new ")
-                        .append(typename)
-                        .append(" (")
-                        .append(AdaGenerator.createBoundCast(argName, type, true))
-                        .append(" .. ")
-                        .append(AdaGenerator.createBoundCast(argName, type, false))
-                        .append(");\n");
+                builder
+                    .append("type ")
+                    .append(arrayType)
+                    .append(" is new ")
+                    .append(typename)
+                    .append(" (")
+                    .append(AdaGenerator.createBoundCast(argName, type, true))
+                    .append(" .. ")
+                    .append(AdaGenerator.createBoundCast(argName, type, false))
+                    .append(");\n");
             }
             String accessTypename = api.makeTemp(name, "Constrained_Array_Access");
             String tempAccess = api.makeTemp(name, "Value_Access");
             // Create the thin access type to the constrained array type
-            builder.append("type ")
-                    .append(accessTypename)
-                    .append(" is access all ")
-                    .append(arrayType)
-                    .append(" with Size => Standard'Address_Size;\n");
+            builder
+                .append("type ")
+                .append(accessTypename)
+                .append(" is access all ")
+                .append(arrayType)
+                .append(" with Size => Standard'Address_Size;\n");
             // Create an overlay of the pointer by using the address in the struct
-            builder.append(tempAccess)
-                    .append(" : ")
-                    .append(accessTypename)
-                    .append(" with Address => ")
-                    .append(argName)
-                    .append(".Data'Address;\n")
-                    .append(AdaGenerator.makeImport(tempAccess))
-                    .append(";\n");
-            builder.append(valueName)
-                    .append(" : ")
-                    .append(arrayType)
-                    .append(" renames ")
-                    .append(tempAccess)
-                    .append(".all");
+            builder
+                .append(tempAccess)
+                .append(" : ")
+                .append(accessTypename)
+                .append(" with Address => ")
+                .append(argName)
+                .append(".Data'Address;\n")
+                .append(AdaGenerator.makeImport(tempAccess))
+                .append(";\n");
+            builder
+                .append(valueName)
+                .append(" : ")
+                .append(arrayType)
+                .append(" renames ")
+                .append(tempAccess)
+                .append(".all");
             // The value created is still not of the required type. It is finally converter at the
             // call site to the binded function.
             // The array is converter using an Unrestricted_Access to the array after it was cast to
@@ -236,44 +242,52 @@ public class ParamConverter {
                 // the data of the heap-allocated array instead, as in ParamUpdater.
                 String fatPtr = api.makeTemp(name, "Fat_Pointer");
                 String overlay = api.makeTemp(name, "Fat_Pointer_Overlay");
-                builder.append(fatPtr)
-                        .append(" : constant GNATpolyglot.Ada.Arrays.Fat_Pointer := (")
-                        .append(argName)
-                        .append(".Data, ")
-                        .append(
+                builder
+                    .append(fatPtr)
+                    .append(" : constant GNATpolyglot.Ada.Arrays.Fat_Pointer := (")
+                    .append(argName)
+                    .append(".Data, ")
+                    .append(
+                        AdaGenerator.makeCall(
+                            "System.Storage_Elements.\"-\"",
+                            List.of(
+                                argName.concat(".Data"),
                                 AdaGenerator.makeCall(
-                                        "System.Storage_Elements.\"-\"",
-                                        List.of(
-                                                argName.concat(".Data"),
-                                                AdaGenerator.makeCall(
-                                                        "System.Storage_Elements.\"/\"",
-                                                        List.of(
-                                                                type.pAccessedType(type)
-                                                                        .pFullyQualifiedName()
-                                                                        .concat("'Descriptor_Size"),
-                                                                "8")))))
-                        .append(");\n")
-                        .append(overlay)
-                        .append(" : ")
-                        .append(typename)
-                        .append(" with Address => ")
-                        .append(fatPtr)
-                        .append("'Address;\n")
-                        .append(AdaGenerator.makeImport(overlay))
-                        .append(";\n")
-                        .append(valueName)
-                        .append(" : ")
-                        .append(typename)
-                        .append(" := ")
-                        .append(
-                                AdaGenerator.makeConditionalExpr(
-                                        AdaGenerator.makeCall(
-                                                "System.\"=\"",
-                                                List.of(
-                                                        argName.concat(".Data"),
-                                                        "System.Null_Address")),
-                                        "null",
-                                        overlay));
+                                    "System.Storage_Elements.\"/\"",
+                                    List.of(
+                                        type
+                                            .pAccessedType(type)
+                                            .pFullyQualifiedName()
+                                            .concat("'Descriptor_Size"),
+                                        "8"
+                                    )
+                                )
+                            )
+                        )
+                    )
+                    .append(");\n")
+                    .append(overlay)
+                    .append(" : ")
+                    .append(typename)
+                    .append(" with Address => ")
+                    .append(fatPtr)
+                    .append("'Address;\n")
+                    .append(AdaGenerator.makeImport(overlay))
+                    .append(";\n")
+                    .append(valueName)
+                    .append(" : ")
+                    .append(typename)
+                    .append(" := ")
+                    .append(
+                        AdaGenerator.makeConditionalExpr(
+                            AdaGenerator.makeCall(
+                                "System.\"=\"",
+                                List.of(argName.concat(".Data"), "System.Null_Address")
+                            ),
+                            "null",
+                            overlay
+                        )
+                    );
                 return builder.toString();
             }
             String constrainedArray = arrayTypename;
@@ -283,58 +297,66 @@ public class ParamConverter {
                 // an overlay from the given address. its values will be update after calling the
                 // bound subprogram.
                 String polyglotArrayValue = api.makeTemp(name, "Polyglot_Array");
-                builder.append(polyglotArrayValue)
-                        .append(" : ")
-                        .append(arrayDataType)
-                        .append(" with Address => ")
-                        .append(argName)
-                        .append(";\n")
-                        .append(AdaGenerator.makeImport(polyglotArrayValue))
-                        .append(";\n");
+                builder
+                    .append(polyglotArrayValue)
+                    .append(" : ")
+                    .append(arrayDataType)
+                    .append(" with Address => ")
+                    .append(argName)
+                    .append(";\n")
+                    .append(AdaGenerator.makeImport(polyglotArrayValue))
+                    .append(";\n");
                 argName = polyglotArrayValue;
             }
             if (!arrayType.pIsStaticallyConstrained()) {
                 // If the array is not constrained, we need to create a constrained array type
                 // derivation so that the bounds informations can be recreated.
                 constrainedArray = api.makeTemp(name, "Constrained_Array");
-                builder.append("type ")
-                        .append(constrainedArray)
-                        .append(" is new ")
-                        .append(arrayTypename)
-                        .append(" (")
-                        .append(AdaGenerator.createBoundCast(argName, arrayType, true))
-                        .append(" .. ")
-                        .append(AdaGenerator.createBoundCast(argName, arrayType, false))
-                        .append(");\n");
+                builder
+                    .append("type ")
+                    .append(constrainedArray)
+                    .append(" is new ")
+                    .append(arrayTypename)
+                    .append(" (")
+                    .append(AdaGenerator.createBoundCast(argName, arrayType, true))
+                    .append(" .. ")
+                    .append(AdaGenerator.createBoundCast(argName, arrayType, false))
+                    .append(");\n");
             }
             String tempAccess = api.makeTemp(name, "Value_Access");
             String accessTypename = api.makeTemp(name, "Constrained_Array_Access");
             // Create an access type to the constrained array.
-            builder.append("type ")
-                    .append(accessTypename)
-                    .append(" is access all ")
-                    .append(constrainedArray)
-                    .append(" with Size => Standard'Address_Size;\n");
+            builder
+                .append("type ")
+                .append(accessTypename)
+                .append(" is access all ")
+                .append(constrainedArray)
+                .append(" with Size => Standard'Address_Size;\n");
             // Create an overlay on top of the address inside the argument.
-            builder.append(tempAccess)
-                    .append(" : ")
-                    .append(accessTypename)
-                    .append(" with Address => ")
-                    .append(argName)
-                    .append(".Data'Address;\n")
-                    .append(AdaGenerator.makeImport(tempAccess))
-                    .append(";\n");
+            builder
+                .append(tempAccess)
+                .append(" : ")
+                .append(accessTypename)
+                .append(" with Address => ")
+                .append(argName)
+                .append(".Data'Address;\n")
+                .append(AdaGenerator.makeImport(tempAccess))
+                .append(";\n");
 
-            builder.append(valueName)
-                    .append(" : ")
-                    .append(typename)
-                    .append(" := ")
-                    .append(
-                            AdaGenerator.makeConditionalExpr(
-                                    tempAccess.concat(" = null"),
-                                    "null",
-                                    AdaGenerator.makeCast(arrayType, tempAccess.concat(".all"))
-                                            .append("'Unrestricted_Access")));
+            builder
+                .append(valueName)
+                .append(" : ")
+                .append(typename)
+                .append(" := ")
+                .append(
+                    AdaGenerator.makeConditionalExpr(
+                        tempAccess.concat(" = null"),
+                        "null",
+                        AdaGenerator.makeCast(arrayType, tempAccess.concat(".all")).append(
+                            "'Unrestricted_Access"
+                        )
+                    )
+                );
             return builder.toString();
         }
 
@@ -343,22 +365,23 @@ public class ParamConverter {
             if (isOutMode) return makeScalarOutParam();
             String converter = api.makeTemp(name, "Converter");
             return new StringBuilder(
-                            AdaGenerator.uncheckedConverter(converter, "System.Address", typename))
-                    .append(";\n")
-                    .append(valueName)
-                    .append(" : ")
-                    .append(typename)
-                    .append(" := ")
-                    .append(AdaGenerator.makeCall(converter, List.of(argName)))
-                    .toString();
+                AdaGenerator.uncheckedConverter(converter, "System.Address", typename)
+            )
+                .append(";\n")
+                .append(valueName)
+                .append(" : ")
+                .append(typename)
+                .append(" := ")
+                .append(AdaGenerator.makeCall(converter, List.of(argName)))
+                .toString();
         }
 
         @Override
         public String subpAccessType(BaseTypeDecl type) {
             String cAccessTypename = api.makeTemp(name, "C_Access_Typename");
-            String subpName =
-                    name.concat(Name.fromPascalWithUnderscore("Subprogram"))
-                            .toPascalWithUnderscore();
+            String subpName = name
+                .concat(Name.fromPascalWithUnderscore("Subprogram"))
+                .toPascalWithUnderscore();
             String converter = api.makeTemp(name, "Converter");
             String convertedAccess = api.makeTemp(name, "Subprogram_Access");
             Libadalang.BaseSubpSpec spec = Callback.getSpec(type);
@@ -370,33 +393,35 @@ public class ParamConverter {
                 // Create a variable of type Callback_Data that uses the address given in the
                 // parameter.
                 callbackData = api.makeTemp(name, "Buffer");
-                builder.append(callbackData)
-                        .append(" : ")
-                        .append(api.cInterfaceTypename(type))
-                        .append(" ")
-                        .append("with Address => ")
-                        .append(argName)
-                        .append(";\n")
-                        .append(AdaGenerator.makeImport(callbackData))
-                        .append(";\n");
+                builder
+                    .append(callbackData)
+                    .append(" : ")
+                    .append(api.cInterfaceTypename(type))
+                    .append(" ")
+                    .append("with Address => ")
+                    .append(argName)
+                    .append(";\n")
+                    .append(AdaGenerator.makeImport(callbackData))
+                    .append(";\n");
             }
 
             // Convert the raw address to an access to a subprogram.
-            builder.append("type ")
-                    .append(cAccessTypename)
-                    .append(" is access ")
-                    .append(api.subpSpecCallbackSpec(spec, ""))
-                    .append(" with Convention => C;\n")
-                    .append(
-                            AdaGenerator.uncheckedConverter(
-                                    converter, "System.Address", cAccessTypename))
-                    .append(";\n")
-                    .append(convertedAccess)
-                    .append(" : ")
-                    .append(cAccessTypename)
-                    .append(" := ")
-                    .append(AdaGenerator.makeCall(converter, List.of(callbackData + ".Addr")))
-                    .append(";\n");
+            builder
+                .append("type ")
+                .append(cAccessTypename)
+                .append(" is access ")
+                .append(api.subpSpecCallbackSpec(spec, ""))
+                .append(" with Convention => C;\n")
+                .append(
+                    AdaGenerator.uncheckedConverter(converter, "System.Address", cAccessTypename)
+                )
+                .append(";\n")
+                .append(convertedAccess)
+                .append(" : ")
+                .append(cAccessTypename)
+                .append(" := ")
+                .append(AdaGenerator.makeCall(converter, List.of(callbackData + ".Addr")))
+                .append(";\n");
 
             // Create a local function that performs the conversion of Ada values and calls the
             // given function pointer.
@@ -404,21 +429,23 @@ public class ParamConverter {
 
             if (isProcedure) builder.append("procedure ");
             else builder.append("function ");
-            builder.append(subpName)
-                    .append(" is new ")
-                    .append(Callback.callbackAdaFQN(type))
-                    .append("(")
-                    .append(callbackData)
-                    .append(", ")
-                    .append(convertedAccess)
-                    .append(".all)")
-                    .append(";\n");
-            builder.append(valueName)
-                    .append(" : ")
-                    .append(typename)
-                    .append(" := ")
-                    .append(subpName)
-                    .append("'Unrestricted_Access");
+            builder
+                .append(subpName)
+                .append(" is new ")
+                .append(Callback.callbackAdaFQN(type))
+                .append("(")
+                .append(callbackData)
+                .append(", ")
+                .append(convertedAccess)
+                .append(".all)")
+                .append(";\n");
+            builder
+                .append(valueName)
+                .append(" : ")
+                .append(typename)
+                .append(" := ")
+                .append(subpName)
+                .append("'Unrestricted_Access");
 
             return builder.toString();
         }
@@ -431,7 +458,11 @@ public class ParamConverter {
     }
 
     public String build(
-            Name name, Libadalang.BaseTypeDecl type, boolean isOutMode, boolean isAliased) {
+        Name name,
+        Libadalang.BaseTypeDecl type,
+        boolean isOutMode,
+        boolean isAliased
+    ) {
         return build(name, type, isOutMode, isAliased, false);
     }
 
@@ -440,11 +471,12 @@ public class ParamConverter {
      * telling whether the converted value outlives the call (e.g. stored by a setter).
      */
     public String build(
-            Name name,
-            Libadalang.BaseTypeDecl type,
-            boolean isOutMode,
-            boolean isAliased,
-            boolean isStored) {
+        Name name,
+        Libadalang.BaseTypeDecl type,
+        boolean isOutMode,
+        boolean isAliased,
+        boolean isStored
+    ) {
         return new Worker(name, type, isOutMode, isAliased, isStored).apply(type);
     }
 }

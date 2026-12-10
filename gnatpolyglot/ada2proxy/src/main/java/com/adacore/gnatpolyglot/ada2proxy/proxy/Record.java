@@ -88,10 +88,11 @@ public class Record extends AdaDeclaration {
     private static int currentId = 0;
 
     public Record(
-            Libadalang.TypeDecl origin,
-            Name name,
-            List<Component> components,
-            List<Component> discriminants) {
+        Libadalang.TypeDecl origin,
+        Name name,
+        List<Component> components,
+        List<Component> discriminants
+    ) {
         super(name);
         this.origin = origin;
         this.components = components;
@@ -123,9 +124,9 @@ public class Record extends AdaDeclaration {
     /** Return the component with the given name. */
     public Component getComponent(Name name) {
         return Stream.concat(this.discriminants.stream(), getAllComponents().stream())
-                .filter(c -> c.name.equals(name))
-                .findFirst()
-                .get();
+            .filter(c -> c.name.equals(name))
+            .findFirst()
+            .get();
     }
 
     /**
@@ -146,7 +147,10 @@ public class Record extends AdaDeclaration {
         if (parent != null) {
             res = parent.getAllMethods();
         } else res = new ArrayList<>(methods.size());
-        methods.stream().filter(m -> !m.isOverriding()).forEach(m -> res.add(m));
+        methods
+            .stream()
+            .filter(m -> !m.isOverriding())
+            .forEach(m -> res.add(m));
         return res;
     }
 
@@ -161,68 +165,69 @@ public class Record extends AdaDeclaration {
 
     /** Return the freeing function of the type, or generate a new one if necessary. */
     public FunctionDecl getFreeFunction() {
-        if (this.freeFunction == null)
-            this.freeFunction =
-                    new FunctionDecl(
-                            getProxyFullyQualifiedName()
-                                    .append(name.concat(Name.fromLower("default_free"))),
-                            "Generated function to free ``Self``",
-                            new Role(RoleKind.FREE, getTypeExpr(), null),
-                            buildMemberSymbol("_Default_Free"),
-                            new FunctionTypeExpr(
-                                    List.of(
-                                            new Parameter(
-                                                    Name.fromLower("self"),
-                                                    getTypeExpr().makePointer(false, false),
-                                                    new Transfer(RequiredOwner.USER))),
-                                    NativeType.VOID.typeExpr,
-                                    Owner.UNKNOWN),
-                            FunctionDecl.Visibility.PUBLIC,
-                            FunctionDecl.Overridability.FINAL,
-                            FunctionDecl.Staticness.NON_STATIC);
+        if (this.freeFunction == null) this.freeFunction = new FunctionDecl(
+            getProxyFullyQualifiedName().append(name.concat(Name.fromLower("default_free"))),
+            "Generated function to free ``Self``",
+            new Role(RoleKind.FREE, getTypeExpr(), null),
+            buildMemberSymbol("_Default_Free"),
+            new FunctionTypeExpr(
+                List.of(
+                    new Parameter(
+                        Name.fromLower("self"),
+                        getTypeExpr().makePointer(false, false),
+                        new Transfer(RequiredOwner.USER)
+                    )
+                ),
+                NativeType.VOID.typeExpr,
+                Owner.UNKNOWN
+            ),
+            FunctionDecl.Visibility.PUBLIC,
+            FunctionDecl.Overridability.FINAL,
+            FunctionDecl.Staticness.NON_STATIC
+        );
         return this.freeFunction;
     }
 
     /** Return the copying function of the type, or generate a new one if necessary. */
     public FunctionDecl getCopyFunction() {
-        if (this.copyFunction == null && !origin.pIsLimitedType())
-            this.copyFunction =
-                    new FunctionDecl(
-                            getProxyFullyQualifiedName()
-                                    .append(name.concat(Name.fromLower("default_copy"))),
-                            "Generated function to copy ``Other`` to ``Self``",
-                            new Role(RoleKind.COPY, getTypeExpr(), null),
-                            buildMemberSymbol("_Default_Copy"),
-                            new FunctionTypeExpr(
-                                    List.of(
-                                            new Parameter(
-                                                    Name.fromLower("self"),
-                                                    getTypeExpr().makeReference(false),
-                                                    new Transfer(RequiredOwner.USER)),
-                                            new Parameter(
-                                                    Name.fromLower("other"),
-                                                    getTypeExpr().makeReference(true),
-                                                    new Transfer(RequiredOwner.USER))),
-                                    NativeType.VOID.typeExpr,
-                                    Owner.UNKNOWN),
-                            FunctionDecl.Visibility.PUBLIC,
-                            FunctionDecl.Overridability.FINAL,
-                            FunctionDecl.Staticness.NON_STATIC);
+        if (this.copyFunction == null && !origin.pIsLimitedType()) this.copyFunction =
+            new FunctionDecl(
+                getProxyFullyQualifiedName().append(name.concat(Name.fromLower("default_copy"))),
+                "Generated function to copy ``Other`` to ``Self``",
+                new Role(RoleKind.COPY, getTypeExpr(), null),
+                buildMemberSymbol("_Default_Copy"),
+                new FunctionTypeExpr(
+                    List.of(
+                        new Parameter(
+                            Name.fromLower("self"),
+                            getTypeExpr().makeReference(false),
+                            new Transfer(RequiredOwner.USER)
+                        ),
+                        new Parameter(
+                            Name.fromLower("other"),
+                            getTypeExpr().makeReference(true),
+                            new Transfer(RequiredOwner.USER)
+                        )
+                    ),
+                    NativeType.VOID.typeExpr,
+                    Owner.UNKNOWN
+                ),
+                FunctionDecl.Visibility.PUBLIC,
+                FunctionDecl.Overridability.FINAL,
+                FunctionDecl.Staticness.NON_STATIC
+            );
         return this.copyFunction;
     }
 
     private List<Parameter> constructorParameters(boolean withDefaults) {
-        List<Parameter> res =
-                Stream.concat(this.discriminants.stream(), getAllComponents().stream())
-                        .filter(c -> withDefaults || !c.hasDefaultValue())
-                        .filter(c -> !AdaTypeMatcher.isAccessToSubp(c.getType()))
-                        .map(
-                                c ->
-                                        new Parameter(
-                                                c.name,
-                                                c.getSetterType(),
-                                                new Transfer(RequiredOwner.USER)))
-                        .toList();
+        List<Parameter> res = Stream.concat(
+            this.discriminants.stream(),
+            getAllComponents().stream()
+        )
+            .filter(c -> withDefaults || !c.hasDefaultValue())
+            .filter(c -> !AdaTypeMatcher.isAccessToSubp(c.getType()))
+            .map(c -> new Parameter(c.name, c.getSetterType(), new Transfer(RequiredOwner.USER)))
+            .toList();
         return res;
     }
 
@@ -235,16 +240,19 @@ public class Record extends AdaDeclaration {
             List<Component> components = getAllComponents();
             if (components.stream().noneMatch(c -> c.isLimited())) {
                 this.allocFunctions.add(
-                        new FunctionDecl(
-                                getProxyFullyQualifiedName()
-                                        .append(name.concat(Name.fromLower("default_alloc"))),
-                                "Generated function to alloc a " + name.toPascalWithUnderscore(),
-                                new Role(RoleKind.ALLOC, type, null),
-                                buildMemberSymbol("_Default_Alloc"),
-                                new FunctionTypeExpr(constructorParameters(true), type, Owner.USER),
-                                FunctionDecl.Visibility.PUBLIC,
-                                FunctionDecl.Overridability.FINAL,
-                                FunctionDecl.Staticness.NON_STATIC));
+                    new FunctionDecl(
+                        getProxyFullyQualifiedName().append(
+                            name.concat(Name.fromLower("default_alloc"))
+                        ),
+                        "Generated function to alloc a " + name.toPascalWithUnderscore(),
+                        new Role(RoleKind.ALLOC, type, null),
+                        buildMemberSymbol("_Default_Alloc"),
+                        new FunctionTypeExpr(constructorParameters(true), type, Owner.USER),
+                        FunctionDecl.Visibility.PUBLIC,
+                        FunctionDecl.Overridability.FINAL,
+                        FunctionDecl.Staticness.NON_STATIC
+                    )
+                );
             }
 
             // Private types and types that do not thave default values for any of their component
@@ -253,37 +261,41 @@ public class Record extends AdaDeclaration {
             // add the constructor since a copy is forced.
             if (hasDefaultCtor()) {
                 this.allocFunctions.add(
-                        new FunctionDecl(
-                                getProxyFullyQualifiedName()
-                                        .append(
-                                                name.concat(
-                                                        Name.fromLower(
-                                                                "default_alloc_default_values"))),
-                                "Generated function to alloc a "
-                                        + name.toPascalWithUnderscore()
-                                        + " with default values",
-                                new Role(RoleKind.ALLOC, type, null),
-                                buildMemberSymbol("_Default_Alloc_1"),
-                                new FunctionTypeExpr(
-                                        constructorParameters(false), type, Owner.USER),
-                                FunctionDecl.Visibility.PUBLIC,
-                                FunctionDecl.Overridability.FINAL,
-                                FunctionDecl.Staticness.NON_STATIC));
+                    new FunctionDecl(
+                        getProxyFullyQualifiedName().append(
+                            name.concat(Name.fromLower("default_alloc_default_values"))
+                        ),
+                        "Generated function to alloc a "
+                            + name.toPascalWithUnderscore()
+                            + " with default values",
+                        new Role(RoleKind.ALLOC, type, null),
+                        buildMemberSymbol("_Default_Alloc_1"),
+                        new FunctionTypeExpr(constructorParameters(false), type, Owner.USER),
+                        FunctionDecl.Visibility.PUBLIC,
+                        FunctionDecl.Overridability.FINAL,
+                        FunctionDecl.Staticness.NON_STATIC
+                    )
+                );
             }
         }
         return this.allocFunctions;
     }
 
     private boolean hasDefaultCtor() {
-        return getComponentsAndDiscriminants().stream().anyMatch(c -> c.hasDefaultValue())
-                && getComponentsAndDiscriminants().stream()
-                        .allMatch(c -> c.hasDefaultValue() || !c.isLimited())
-                // The first constructor (if it exists) ignores callback components. We need to
-                // make sure that the ctor with default values does not have the same parameters
-                // as the first ctor.
-                && Optional.ofNullable(allocFunctions.isEmpty() ? null : allocFunctions.getFirst())
-                        .map(f -> !f.type.parameters.equals(constructorParameters(false)))
-                        .orElse(true);
+        return (
+            getComponentsAndDiscriminants()
+                .stream()
+                .anyMatch(c -> c.hasDefaultValue())
+            && getComponentsAndDiscriminants()
+                .stream()
+                .allMatch(c -> c.hasDefaultValue() || !c.isLimited())
+            // The first constructor (if it exists) ignores callback components. We need to
+            // make sure that the ctor with default values does not have the same parameters
+            // as the first ctor.
+            && Optional.ofNullable(allocFunctions.isEmpty() ? null : allocFunctions.getFirst())
+                .map(f -> !f.type.parameters.equals(constructorParameters(false)))
+                .orElse(true)
+        );
     }
 
     /** Return the allocating function of the shadow type, or generate a new one if necessary. */
@@ -298,41 +310,41 @@ public class Record extends AdaDeclaration {
             shadowAllocFunctions = new ArrayList<>();
             NameTypeExpr type = getTypeExpr();
             this.shadowAllocFunctions.add(
-                    new FunctionDecl(
-                            getProxyFullyQualifiedName()
-                                    .append(name.concat(Name.fromLower("shadow_default_alloc"))),
-                            "Generated function to alloc a "
-                                    + name.toPascalWithUnderscore()
-                                    + "_Shadow",
-                            new Role(RoleKind.SHADOW_ALLOC, type, null),
-                            buildMemberSymbol("_Shadow_Default_Alloc"),
-                            new FunctionTypeExpr(constructorParameters(true), type, Owner.USER),
-                            // Shadow allocating functions should only be visible from children
-                            // types.
-                            FunctionDecl.Visibility.PROTECTED,
-                            FunctionDecl.Overridability.FINAL,
-                            FunctionDecl.Staticness.NON_STATIC));
+                new FunctionDecl(
+                    getProxyFullyQualifiedName().append(
+                        name.concat(Name.fromLower("shadow_default_alloc"))
+                    ),
+                    "Generated function to alloc a " + name.toPascalWithUnderscore() + "_Shadow",
+                    new Role(RoleKind.SHADOW_ALLOC, type, null),
+                    buildMemberSymbol("_Shadow_Default_Alloc"),
+                    new FunctionTypeExpr(constructorParameters(true), type, Owner.USER),
+                    // Shadow allocating functions should only be visible from children
+                    // types.
+                    FunctionDecl.Visibility.PROTECTED,
+                    FunctionDecl.Overridability.FINAL,
+                    FunctionDecl.Staticness.NON_STATIC
+                )
+            );
 
             if (hasDefaultCtor()) {
                 this.shadowAllocFunctions.add(
-                        new FunctionDecl(
-                                getProxyFullyQualifiedName()
-                                        .append(
-                                                name.concat(
-                                                        Name.fromLower(
-                                                                "shadow_default_alloc_default_values"))),
-                                "Generated function to alloc a "
-                                        + name.toPascalWithUnderscore()
-                                        + "_Shadow with default values",
-                                new Role(RoleKind.SHADOW_ALLOC, type, null),
-                                buildMemberSymbol("_Shadow_Default_Alloc_1"),
-                                new FunctionTypeExpr(
-                                        constructorParameters(false), type, Owner.USER),
-                                // Shadow allocating functions should only be visible from children
-                                // types.
-                                FunctionDecl.Visibility.PROTECTED,
-                                FunctionDecl.Overridability.FINAL,
-                                FunctionDecl.Staticness.NON_STATIC));
+                    new FunctionDecl(
+                        getProxyFullyQualifiedName().append(
+                            name.concat(Name.fromLower("shadow_default_alloc_default_values"))
+                        ),
+                        "Generated function to alloc a "
+                            + name.toPascalWithUnderscore()
+                            + "_Shadow with default values",
+                        new Role(RoleKind.SHADOW_ALLOC, type, null),
+                        buildMemberSymbol("_Shadow_Default_Alloc_1"),
+                        new FunctionTypeExpr(constructorParameters(false), type, Owner.USER),
+                        // Shadow allocating functions should only be visible from children
+                        // types.
+                        FunctionDecl.Visibility.PROTECTED,
+                        FunctionDecl.Overridability.FINAL,
+                        FunctionDecl.Staticness.NON_STATIC
+                    )
+                );
             }
         }
         return shadowAllocFunctions;
@@ -342,24 +354,26 @@ public class Record extends AdaDeclaration {
     public FunctionDecl getCloneFunction() {
         if (this.cloneFunction == null && !origin.pIsLimitedType()) {
             NameTypeExpr type = getTypeExpr();
-            this.cloneFunction =
-                    new FunctionDecl(
-                            getProxyFullyQualifiedName()
-                                    .append(name.concat(Name.fromLower("default_clone"))),
-                            "Generated function to clone a " + name.toPascalWithUnderscore(),
-                            new Role(RoleKind.ALLOC, type, null),
-                            buildMemberSymbol("_Default_Clone"),
-                            new FunctionTypeExpr(
-                                    List.of(
-                                            new Parameter(
-                                                    Name.fromLower("to_clone"),
-                                                    type.makeReference(true),
-                                                    new Transfer(RequiredOwner.USER))),
-                                    type,
-                                    Owner.USER),
-                            FunctionDecl.Visibility.PUBLIC,
-                            FunctionDecl.Overridability.FINAL,
-                            FunctionDecl.Staticness.NON_STATIC);
+            this.cloneFunction = new FunctionDecl(
+                getProxyFullyQualifiedName().append(name.concat(Name.fromLower("default_clone"))),
+                "Generated function to clone a " + name.toPascalWithUnderscore(),
+                new Role(RoleKind.ALLOC, type, null),
+                buildMemberSymbol("_Default_Clone"),
+                new FunctionTypeExpr(
+                    List.of(
+                        new Parameter(
+                            Name.fromLower("to_clone"),
+                            type.makeReference(true),
+                            new Transfer(RequiredOwner.USER)
+                        )
+                    ),
+                    type,
+                    Owner.USER
+                ),
+                FunctionDecl.Visibility.PUBLIC,
+                FunctionDecl.Overridability.FINAL,
+                FunctionDecl.Staticness.NON_STATIC
+            );
         }
         return this.cloneFunction;
     }
@@ -368,26 +382,28 @@ public class Record extends AdaDeclaration {
     public FunctionDecl getShadowCloneFunction() {
         if (this.shadowCloneFunction == null && !origin.pIsLimitedType()) {
             NameTypeExpr type = getTypeExpr();
-            this.shadowCloneFunction =
-                    new FunctionDecl(
-                            getProxyFullyQualifiedName()
-                                    .append(name.concat(Name.fromLower("shadow_default_clone"))),
-                            "Generated function to clone a "
-                                    + name.toPascalWithUnderscore()
-                                    + "_Shadow",
-                            new Role(RoleKind.SHADOW_ALLOC, type, null),
-                            buildMemberSymbol("Shadow_Default_Clone"),
-                            new FunctionTypeExpr(
-                                    List.of(
-                                            new Parameter(
-                                                    Name.fromLower("to_clone"),
-                                                    type.makeReference(true),
-                                                    new Transfer(RequiredOwner.USER))),
-                                    type,
-                                    Owner.USER),
-                            FunctionDecl.Visibility.PUBLIC,
-                            FunctionDecl.Overridability.FINAL,
-                            FunctionDecl.Staticness.NON_STATIC);
+            this.shadowCloneFunction = new FunctionDecl(
+                getProxyFullyQualifiedName().append(
+                    name.concat(Name.fromLower("shadow_default_clone"))
+                ),
+                "Generated function to clone a " + name.toPascalWithUnderscore() + "_Shadow",
+                new Role(RoleKind.SHADOW_ALLOC, type, null),
+                buildMemberSymbol("Shadow_Default_Clone"),
+                new FunctionTypeExpr(
+                    List.of(
+                        new Parameter(
+                            Name.fromLower("to_clone"),
+                            type.makeReference(true),
+                            new Transfer(RequiredOwner.USER)
+                        )
+                    ),
+                    type,
+                    Owner.USER
+                ),
+                FunctionDecl.Visibility.PUBLIC,
+                FunctionDecl.Overridability.FINAL,
+                FunctionDecl.Staticness.NON_STATIC
+            );
         }
         return this.shadowCloneFunction;
     }
@@ -401,52 +417,65 @@ public class Record extends AdaDeclaration {
                 TypeExpr getterReturnType = c.getGetterType();
                 // Create the getter function.
                 componentAccessors.add(
-                        new FunctionDecl(
-                                getProxyFullyQualifiedName()
-                                        .append(Name.fromLower("get").concat(c.name)),
-                                "Return the value of " + c.name.toPascalWithUnderscore(),
-                                new Role(RoleKind.GETTER, getTypeExpr(), c.name),
-                                buildMemberSymbol("_Getter_" + c.name.toPascalWithUnderscore()),
-                                new FunctionTypeExpr(
-                                        List.of(
-                                                new Parameter(
-                                                        Name.fromLower("self"),
-                                                        getTypeExpr().makeReference(true),
-                                                        new Transfer(RequiredOwner.ANY))),
-                                        getterReturnType,
-                                        c.getType().pIsAccessType(Libadalang.AdaNode.NONE)
-                                                ? Owner.LIBRARY
-                                                : Owner.STATIC),
-                                FunctionDecl.Visibility.PUBLIC,
-                                FunctionDecl.Overridability.FINAL,
-                                FunctionDecl.Staticness.NON_STATIC));
+                    new FunctionDecl(
+                        getProxyFullyQualifiedName().append(Name.fromLower("get").concat(c.name)),
+                        "Return the value of " + c.name.toPascalWithUnderscore(),
+                        new Role(RoleKind.GETTER, getTypeExpr(), c.name),
+                        buildMemberSymbol("_Getter_" + c.name.toPascalWithUnderscore()),
+                        new FunctionTypeExpr(
+                            List.of(
+                                new Parameter(
+                                    Name.fromLower("self"),
+                                    getTypeExpr().makeReference(true),
+                                    new Transfer(RequiredOwner.ANY)
+                                )
+                            ),
+                            getterReturnType,
+                            c.getType().pIsAccessType(Libadalang.AdaNode.NONE)
+                                ? Owner.LIBRARY
+                                : Owner.STATIC
+                        ),
+                        FunctionDecl.Visibility.PUBLIC,
+                        FunctionDecl.Overridability.FINAL,
+                        FunctionDecl.Staticness.NON_STATIC
+                    )
+                );
                 // Create the setter function.
                 TypeExpr setterType = c.getSetterType();
-                if (!c.isLimited()
-                        && c.isModifiable()
-                        && !AdaTypeMatcher.isAccessToSubp(c.getType())) {
+                if (
+                    !c.isLimited()
+                    && c.isModifiable()
+                    && !AdaTypeMatcher.isAccessToSubp(c.getType())
+                ) {
                     componentAccessors.add(
-                            new FunctionDecl(
-                                    getProxyFullyQualifiedName()
-                                            .append(Name.fromLower("set").concat(c.name)),
-                                    "Sets the value of " + c.name.toPascalWithUnderscore(),
-                                    new Role(RoleKind.SETTER, getTypeExpr(), c.name),
-                                    buildMemberSymbol("_Setter_" + c.name.toPascalWithUnderscore()),
-                                    new FunctionTypeExpr(
-                                            List.of(
-                                                    new Parameter(
-                                                            Name.fromLower("self"),
-                                                            getTypeExpr().makeReference(false),
-                                                            new Transfer(RequiredOwner.ANY)),
-                                                    new Parameter(
-                                                            Name.fromLower("new").concat(c.name),
-                                                            setterType,
-                                                            new Transfer(RequiredOwner.ANY))),
-                                            NativeType.VOID.typeExpr,
-                                            Owner.UNKNOWN),
-                                    FunctionDecl.Visibility.PUBLIC,
-                                    FunctionDecl.Overridability.FINAL,
-                                    FunctionDecl.Staticness.NON_STATIC));
+                        new FunctionDecl(
+                            getProxyFullyQualifiedName().append(
+                                Name.fromLower("set").concat(c.name)
+                            ),
+                            "Sets the value of " + c.name.toPascalWithUnderscore(),
+                            new Role(RoleKind.SETTER, getTypeExpr(), c.name),
+                            buildMemberSymbol("_Setter_" + c.name.toPascalWithUnderscore()),
+                            new FunctionTypeExpr(
+                                List.of(
+                                    new Parameter(
+                                        Name.fromLower("self"),
+                                        getTypeExpr().makeReference(false),
+                                        new Transfer(RequiredOwner.ANY)
+                                    ),
+                                    new Parameter(
+                                        Name.fromLower("new").concat(c.name),
+                                        setterType,
+                                        new Transfer(RequiredOwner.ANY)
+                                    )
+                                ),
+                                NativeType.VOID.typeExpr,
+                                Owner.UNKNOWN
+                            ),
+                            FunctionDecl.Visibility.PUBLIC,
+                            FunctionDecl.Overridability.FINAL,
+                            FunctionDecl.Staticness.NON_STATIC
+                        )
+                    );
                 }
             }
         }
@@ -489,8 +518,9 @@ public class Record extends AdaDeclaration {
             return origin.pFullyQualifiedName() + " with";
         }
         Libadalang.BaseTypeDecl parentType = getFirstPrivateParentType();
-        if (!parentType.isNone() && parentType.pIsPrivate())
-            return parentType.pFullyQualifiedName() + " with";
+        if (!parentType.isNone() && parentType.pIsPrivate()) return (
+            parentType.pFullyQualifiedName() + " with"
+        );
         // No private parent found: return an empty string for "no extension aggregate".
         return "";
     }
@@ -514,33 +544,35 @@ public class Record extends AdaDeclaration {
      * these occurences as non-inheritable.
      */
     public boolean isShadowable(AdaAPI api) {
-        Predicate<Libadalang.BasicDecl> predicate =
-                p -> {
-                    // pGetPrimitives may return primitives in the private part. Always fetch the
-                    // public one.
-                    Libadalang.BasicDecl previous = p.pPreviousPartForDecl(false);
-                    p = previous.isNone() ? p : previous;
-                    Libadalang.BaseSubpSpec spec = p.pSubpSpecOrNull(false);
-                    Libadalang.BaseTypeDecl returnType = spec.pReturnType(spec);
-                    Libadalang.Symbol[] symbols = p.pFullyQualifiedNameArray(false);
-                    String name = symbols[symbols.length - 1].text;
-                    if (name.equals("\"=\"") || name.equals("\"/=\"")) return false;
-                    return api.getDeclChecker().seenUnbindable(p)
-                            || spec.pReturnType(spec).equals(origin)
-                            || (!returnType.isNone() && AdaTypeMatcher.isAccessToSubp(returnType))
-                            || Stream.of(spec.pAbstractFormalParams())
-                                    .anyMatch(
-                                            param ->
-                                                    SubpParam.isOutMode(param)
-                                                            && AdaTypeMatcher.isAccessToSubp(
-                                                                    param.pFormalType(param)))
-                            || Stream.of(spec.pParamTypes(spec))
-                                    .skip(1)
-                                    .anyMatch(t -> t.equals(origin));
-                };
-        return isTaggedType()
-                && !hasUnknownDiscriminants()
-                && Stream.of(origin.pGetPrimitives(false, false)).noneMatch(predicate);
+        Predicate<Libadalang.BasicDecl> predicate = p -> {
+            // pGetPrimitives may return primitives in the private part. Always fetch the
+            // public one.
+            Libadalang.BasicDecl previous = p.pPreviousPartForDecl(false);
+            p = previous.isNone() ? p : previous;
+            Libadalang.BaseSubpSpec spec = p.pSubpSpecOrNull(false);
+            Libadalang.BaseTypeDecl returnType = spec.pReturnType(spec);
+            Libadalang.Symbol[] symbols = p.pFullyQualifiedNameArray(false);
+            String name = symbols[symbols.length - 1].text;
+            if (name.equals("\"=\"") || name.equals("\"/=\"")) return false;
+            return (
+                api.getDeclChecker().seenUnbindable(p)
+                || spec.pReturnType(spec).equals(origin)
+                || (!returnType.isNone() && AdaTypeMatcher.isAccessToSubp(returnType))
+                || Stream.of(spec.pAbstractFormalParams()).anyMatch(
+                    param ->
+                        SubpParam.isOutMode(param)
+                        && AdaTypeMatcher.isAccessToSubp(param.pFormalType(param))
+                )
+                || Stream.of(spec.pParamTypes(spec))
+                    .skip(1)
+                    .anyMatch(t -> t.equals(origin))
+            );
+        };
+        return (
+            isTaggedType()
+            && !hasUnknownDiscriminants()
+            && Stream.of(origin.pGetPrimitives(false, false)).noneMatch(predicate)
+        );
     }
 
     /**
@@ -552,14 +584,12 @@ public class Record extends AdaDeclaration {
      */
     private boolean hasUnknownDiscriminants() {
         return Stream.of(origin, origin.pPreviousPart(false))
-                .filter(view -> !view.isNone())
-                .anyMatch(
-                        view ->
-                                !view.pIsDefiniteSubtype(view)
-                                        && view.pDiscriminantsList(
-                                                                Libadalang.BaseTypeDecl.NONE, view)
-                                                        .length
-                                                == 0);
+            .filter(view -> !view.isNone())
+            .anyMatch(
+                view ->
+                    !view.pIsDefiniteSubtype(view)
+                    && view.pDiscriminantsList(Libadalang.BaseTypeDecl.NONE, view).length == 0
+            );
     }
 
     public boolean isControlled() {
@@ -573,9 +603,9 @@ public class Record extends AdaDeclaration {
     /** Return a list of all child types, including indirect onees, in reverse topological order. */
     public List<Record> getAllChildTypes() {
         return Stream.concat(
-                        childTypes.stream().flatMap(c -> c.getAllChildTypes().stream()),
-                        childTypes.stream())
-                .toList();
+            childTypes.stream().flatMap(c -> c.getAllChildTypes().stream()),
+            childTypes.stream()
+        ).toList();
     }
 
     public List<Component> getComponentsAndDiscriminants() {

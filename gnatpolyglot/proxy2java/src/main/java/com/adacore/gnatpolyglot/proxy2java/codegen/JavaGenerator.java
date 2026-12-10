@@ -16,7 +16,10 @@ public class JavaGenerator {
 
     /** Generate a call to a function with the given name. */
     public static StringBuilder makeMethodCall(
-            CharSequence object, String method, List<? extends CharSequence> args) {
+        CharSequence object,
+        String method,
+        List<? extends CharSequence> args
+    ) {
         return new StringBuilder(object).append(".").append(CGenerator.makeCall(method, args));
     }
 
@@ -38,12 +41,15 @@ public class JavaGenerator {
     }
 
     public static StringBuilder makeTernary(
-            CharSequence cond, CharSequence trueExpr, CharSequence falseExpr) {
+        CharSequence cond,
+        CharSequence trueExpr,
+        CharSequence falseExpr
+    ) {
         return new StringBuilder(cond)
-                .append(" ? ")
-                .append(trueExpr)
-                .append(" : ")
-                .append(falseExpr);
+            .append(" ? ")
+            .append(trueExpr)
+            .append(" : ")
+            .append(falseExpr);
     }
 
     public static StringBuilder makeOptGetData(CharSequence expr) {
@@ -56,10 +62,13 @@ public class JavaGenerator {
 
     public static StringBuilder makeObjectFromAddress(String typename, String addr, String owner) {
         return JavaGenerator.makeNew(
-                typename,
-                List.of(
-                        JavaGenerator.makeNew(
-                                "com.adacore.gnatpolyglot.runtime.PolyglotData.Pointer",
-                                List.of(addr, owner))));
+            typename,
+            List.of(
+                JavaGenerator.makeNew(
+                    "com.adacore.gnatpolyglot.runtime.PolyglotData.Pointer",
+                    List.of(addr, owner)
+                )
+            )
+        );
     }
 }

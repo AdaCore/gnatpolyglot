@@ -83,7 +83,6 @@ public class JNITypeSignatureGenerator {
         @Override
         public String refType(TypeExpr refType) {
             return new JavaTypeWorker.JavaSubreferenceTypeWorker<String>() {
-
                 @Override
                 public ProxyContext getContext() {
                     return api.getContext();
@@ -128,10 +127,9 @@ public class JNITypeSignatureGenerator {
                         if (getContext().isNativeScalar(pointedType.elementType())) {
                             type = pointedType;
                         } else {
-                            suffix =
-                                    pointedType.elementType().isPointer()
-                                            ? "$PtrArray$Ref"
-                                            : "$Array$Ref";
+                            suffix = pointedType.elementType().isPointer()
+                                ? "$PtrArray$Ref"
+                                : "$Array$Ref";
                             type = pointedType.elementType();
                         }
                     }
@@ -141,9 +139,11 @@ public class JNITypeSignatureGenerator {
                 @Override
                 public String functionType(TypeExpr type) {
                     throw new UnsupportedOperationException(
-                            "References to function types in upcalls are not supported");
+                        "References to function types in upcalls are not supported"
+                    );
                 }
-            }.apply(refType.referencedType());
+            }
+                .apply(refType.referencedType());
         }
 
         @Override

@@ -26,11 +26,12 @@ public class Component implements AdaProxyObject {
     }
 
     public boolean hasDefaultValue() {
-        return (origin instanceof Libadalang.ComponentDecl comp && !comp.fDefaultExpr().isNone())
-                || (origin instanceof Libadalang.DiscriminantSpec disc
-                        && !disc.fDefaultExpr().isNone())
-                // Component who are of a controlled type implicitely have a default value.
-                || AdaTypeMatcher.isControlledType(origin.pFormalType(origin));
+        return (
+            (origin instanceof Libadalang.ComponentDecl comp && !comp.fDefaultExpr().isNone())
+            || (origin instanceof Libadalang.DiscriminantSpec disc && !disc.fDefaultExpr().isNone())
+            // Component who are of a controlled type implicitely have a default value.
+            || AdaTypeMatcher.isControlledType(origin.pFormalType(origin))
+        );
     }
 
     /**
@@ -41,22 +42,21 @@ public class Component implements AdaProxyObject {
         // Get the type of the setter's new value.
         BaseTypeDecl type = getType();
         TypeExpr setterType = AdaAPI.makeTypeExpr(type);
-        if (!type.pIsScalarType(Libadalang.AdaNode.NONE)
-                && !type.pIsAccessType(Libadalang.AdaNode.NONE))
-            // If the argument is not a scalar not an access, get a const reference to the new
-            // value.
-            setterType = setterType.makeReference(true);
+        if (
+            !type.pIsScalarType(Libadalang.AdaNode.NONE)
+            && !type.pIsAccessType(Libadalang.AdaNode.NONE) // If the argument is not a scalar not an access, get a const reference to the new
+        ) // value.
+        setterType = setterType.makeReference(true);
         return setterType;
     }
 
     /** Return the type return type of the getter used to get this component. */
     public TypeExpr getGetterType() {
-
         Libadalang.BaseTypeDecl type = getType();
         TypeExpr typeExpr = AdaAPI.makeTypeExpr(type);
         return type.pIsAccessType(Libadalang.AdaNode.NONE)
-                ? typeExpr
-                : typeExpr.makeReference(!isModifiable());
+            ? typeExpr
+            : typeExpr.makeReference(!isModifiable());
     }
 
     /** Return the type of the component. */

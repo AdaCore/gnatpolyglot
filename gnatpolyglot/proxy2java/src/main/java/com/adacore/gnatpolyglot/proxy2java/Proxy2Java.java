@@ -21,30 +21,32 @@ public class Proxy2Java implements Callable<Integer> {
     Path proxyFile;
 
     @Option(
-            names = {"-o", "--output"},
-            description =
-                    "path to the directory in which the Java interface should be generated."
-                            + " Directories along the path are created if they do not exist yet.",
-            required = true)
+        names = { "-o", "--output" },
+        description = "path to the directory in which the Java interface should be generated."
+            + " Directories along the path are created if they do not exist yet.",
+        required = true
+    )
     Path outputPath;
 
     @Option(
-            names = {"-h", "--help"},
-            usageHelp = true,
-            description = "display sub-command usage and exit")
+        names = { "-h", "--help" },
+        usageHelp = true,
+        description = "display sub-command usage and exit"
+    )
     boolean helpRequested;
 
     @Option(
-            names = {"--with-runtime"},
-            description =
-                    "location of the GNATpolyglot runtime to use. Defaults to"
-                            + " <outputPath>/runtimes")
+        names = { "--with-runtime" },
+        description = "location of the GNATpolyglot runtime to use. Defaults to"
+            + " <outputPath>/runtimes"
+    )
     Path withRuntime;
 
     @Option(
-            names = {"--group-id"},
-            description = "groupId of the generated Maven project file.",
-            split = ".")
+        names = { "--group-id" },
+        description = "groupId of the generated Maven project file.",
+        split = "."
+    )
     List<String> groupId = List.of("com", "adacore");
 
     @Override
@@ -54,12 +56,12 @@ public class Proxy2Java implements Callable<Integer> {
         if (withRuntime == null) {
             withRuntime = outputPath.resolve("runtimes");
             new GNATpolyglotSetup(
-                            withRuntime,
-                            Files.isDirectory(withRuntime),
-                            GNATpolyglotSetup.Lang.valueOf(printer.getProxy().inputLanguage),
-                            GNATpolyglotSetup.Lang.java,
-                            true)
-                    .call();
+                withRuntime,
+                Files.isDirectory(withRuntime),
+                GNATpolyglotSetup.Lang.valueOf(printer.getProxy().inputLanguage),
+                GNATpolyglotSetup.Lang.java,
+                true
+            ).call();
         }
 
         printer.generate(outputPath, withRuntime);

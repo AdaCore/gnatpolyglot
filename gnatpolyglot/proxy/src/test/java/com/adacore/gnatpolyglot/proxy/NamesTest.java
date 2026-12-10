@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
 
 public class NamesTest {
+
     @Test
     public void testFromLower() {
         Name name = Name.fromLower("name_from_lower");

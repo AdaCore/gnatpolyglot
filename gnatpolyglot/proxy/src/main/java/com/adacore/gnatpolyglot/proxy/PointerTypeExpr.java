@@ -26,9 +26,10 @@ public class PointerTypeExpr extends TypeExpr {
 
     @JsonCreator
     public PointerTypeExpr(
-            @JsonProperty(value = "type_expr", required = true) TypeExpr typeExpr,
-            @JsonProperty(value = "is_const") boolean isConst,
-            @JsonProperty(value = "is_non_null") boolean isNonNull) {
+        @JsonProperty(value = "type_expr", required = true) TypeExpr typeExpr,
+        @JsonProperty(value = "is_const") boolean isConst,
+        @JsonProperty(value = "is_non_null") boolean isNonNull
+    ) {
         this.typeExpr = typeExpr;
         this.isConst = isConst;
         this.isNonNull = isNonNull;
@@ -53,9 +54,11 @@ public class PointerTypeExpr extends TypeExpr {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (obj instanceof PointerTypeExpr other) {
-            return this.isConst == other.isConst
-                    && this.isNonNull == other.isNonNull
-                    && Objects.deepEquals(this.typeExpr, other.typeExpr);
+            return (
+                this.isConst == other.isConst
+                && this.isNonNull == other.isNonNull
+                && Objects.deepEquals(this.typeExpr, other.typeExpr)
+            );
         }
         return false;
     }

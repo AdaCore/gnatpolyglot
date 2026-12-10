@@ -47,13 +47,14 @@ public class ReturnConverter {
         public String recordType(BaseTypeDecl type) {
             // Records are copied on the heap and the resulting access is converted to an Address.
             return AdaGenerator.uncheckedConverter(
-                            RETURN_TYPE_CONVERTER,
-                            type.pIsClasswide()
-                                    ? api.getProxyClasswideAccessFullyQualifiedName(type)
-                                    : api.getProxyAccessFullyQualifiedName(type),
-                            "System.Address")
-                    .append(";")
-                    .toString();
+                RETURN_TYPE_CONVERTER,
+                type.pIsClasswide()
+                    ? api.getProxyClasswideAccessFullyQualifiedName(type)
+                    : api.getProxyAccessFullyQualifiedName(type),
+                "System.Address"
+            )
+                .append(";")
+                .toString();
         }
 
         @Override
@@ -72,9 +73,9 @@ public class ReturnConverter {
             // their address and bounds must be returned in the Polyglot_Array.
             // This variable will hold the heap copy.
             return new StringBuilder("Returned_Array : ")
-                    .append(api.getProxyAccessFullyQualifiedName(type))
-                    .append(";")
-                    .toString();
+                .append(api.getProxyAccessFullyQualifiedName(type))
+                .append(";")
+                .toString();
         }
 
         @Override
@@ -86,9 +87,12 @@ public class ReturnConverter {
         public String accessType(BaseTypeDecl type) {
             // Access types are simply converter to addresses.
             return AdaGenerator.uncheckedConverter(
-                            RETURN_TYPE_CONVERTER, type.pFullyQualifiedName(), "System.Address")
-                    .append(";")
-                    .toString();
+                RETURN_TYPE_CONVERTER,
+                type.pFullyQualifiedName(),
+                "System.Address"
+            )
+                .append(";")
+                .toString();
         }
 
         @Override
@@ -111,18 +115,16 @@ public class ReturnConverter {
         @Override
         public String intType(Libadalang.BaseTypeDecl type) {
             return new StringBuilder("return ")
-                    .append(
-                            AdaGenerator.makeCall(
-                                    api.cInterfaceTypename(type), List.of(returnedValue)))
-                    .toString();
+                .append(AdaGenerator.makeCall(api.cInterfaceTypename(type), List.of(returnedValue)))
+                .toString();
         }
 
         @Override
         public String boolType(Libadalang.BaseTypeDecl type) {
             // Booleans are passed as integers in the proxy
             return new StringBuilder("return ")
-                    .append(AdaGenerator.makeConditionalExpr(returnedValue, "1", "0"))
-                    .toString();
+                .append(AdaGenerator.makeConditionalExpr(returnedValue, "1", "0"))
+                .toString();
         }
 
         @Override
@@ -130,24 +132,24 @@ public class ReturnConverter {
             // We must first convert the charater to a Standard.Character and then call
             // `Interfaces.C.To_C`.
             return new StringBuilder("return ")
-                    .append(
-                            AdaGenerator.makeCall(
-                                    "Interfaces.C.To_C",
-                                    List.of(
-                                            AdaGenerator.makeCast(
-                                                    type.pStdCharType(), returnedValue))))
-                    .toString();
+                .append(
+                    AdaGenerator.makeCall(
+                        "Interfaces.C.To_C",
+                        List.of(AdaGenerator.makeCast(type.pStdCharType(), returnedValue))
+                    )
+                )
+                .toString();
         }
 
         @Override
         public String enumType(Libadalang.BaseTypeDecl type) {
             // Convert the enum value to its integer value
             return new StringBuilder("return ")
-                    .append(typename)
-                    .append("'Enum_Rep (")
-                    .append(returnedValue)
-                    .append(")")
-                    .toString();
+                .append(typename)
+                .append("'Enum_Rep (")
+                .append(returnedValue)
+                .append(")")
+                .toString();
         }
 
         @Override
@@ -163,17 +165,20 @@ public class ReturnConverter {
             // If the value returned is a classwide type, and if it is a shadow object, change the
             // object ownership to USER.
             CharSequence heapCopy = AdaGenerator.makeHeapCopy(type, returnedValue);
-            String heapCopyVar =
-                    api.makeTemp(Name.fromPascalWithUnderscore(returnedValue), "Heap_Copy");
+            String heapCopyVar = api.makeTemp(
+                Name.fromPascalWithUnderscore(returnedValue),
+                "Heap_Copy"
+            );
             StringBuilder builder = new StringBuilder("declare\n");
             boolean isClasswide = type.pIsClasswide();
             if (isClasswide) {
-                builder.append(heapCopyVar)
-                        .append(" : ")
-                        .append(api.getProxyClasswideAccessFullyQualifiedName(type))
-                        .append(" := ")
-                        .append(heapCopy)
-                        .append(";\n");
+                builder
+                    .append(heapCopyVar)
+                    .append(" : ")
+                    .append(api.getProxyClasswideAccessFullyQualifiedName(type))
+                    .append(" := ")
+                    .append(heapCopy)
+                    .append(";\n");
                 // Use the variable as the heap copy to return instead of one created in the call to
                 // the converter.
                 heapCopy = heapCopyVar;
@@ -181,13 +186,15 @@ public class ReturnConverter {
             builder.append("begin\n");
             if (isClasswide) {
                 builder.append(
-                        api.changeShadowOwnership(heapCopyVar + ".all", "GNATpolyglot.Ada.USER"));
+                    api.changeShadowOwnership(heapCopyVar + ".all", "GNATpolyglot.Ada.USER")
+                );
             }
-            return builder.append("return ")
-                    .append(AdaGenerator.makeCall(RETURN_TYPE_CONVERTER, List.of(heapCopy)))
-                    .append(";\n")
-                    .append("end")
-                    .toString();
+            return builder
+                .append("return ")
+                .append(AdaGenerator.makeCall(RETURN_TYPE_CONVERTER, List.of(heapCopy)))
+                .append(";\n")
+                .append("end")
+                .toString();
         }
 
         @Override
@@ -205,45 +212,46 @@ public class ReturnConverter {
         @Override
         public String arrayType(Libadalang.BaseTypeDecl type) {
             return new StringBuilder("Returned_Array := ")
-                    .append(AdaGenerator.makeHeapCopy(type, returnedValue))
-                    .append(";\n")
-                    .append("return ")
-                    .append(AdaGenerator.makePolyglotArray("Returned_Array", true))
-                    .toString();
+                .append(AdaGenerator.makeHeapCopy(type, returnedValue))
+                .append(";\n")
+                .append("return ")
+                .append(AdaGenerator.makePolyglotArray("Returned_Array", true))
+                .toString();
         }
 
         @Override
         public String arrayAccessType(Libadalang.BaseTypeDecl type) {
             return new StringBuilder("return ")
-                    .append(
-                            AdaGenerator.makeConditionalExpr(
-                                    AdaGenerator.makeCall(
-                                            type.pParentBasicDecl()
-                                                    .pFullyQualifiedName()
-                                                    .concat(".\"=\""),
-                                            List.of("null", returnedValue)),
-                                    "(1, 0, System.Null_Address)",
-                                    AdaGenerator.makePolyglotArray(returnedValue, true)))
-                    .toString();
+                .append(
+                    AdaGenerator.makeConditionalExpr(
+                        AdaGenerator.makeCall(
+                            type.pParentBasicDecl().pFullyQualifiedName().concat(".\"=\""),
+                            List.of("null", returnedValue)
+                        ),
+                        "(1, 0, System.Null_Address)",
+                        AdaGenerator.makePolyglotArray(returnedValue, true)
+                    )
+                )
+                .toString();
         }
 
         @Override
         public String accessType(Libadalang.BaseTypeDecl type) {
             return new StringBuilder("return ")
-                    .append(AdaGenerator.makeCall(RETURN_TYPE_CONVERTER, List.of(returnedValue)))
-                    .toString();
+                .append(AdaGenerator.makeCall(RETURN_TYPE_CONVERTER, List.of(returnedValue)))
+                .toString();
         }
 
         @Override
         public String subpAccessType(BaseTypeDecl type) {
             // Return the C ABI wrapper alongside the Ada subprogram.
             return new StringBuilder("return (")
-                    .append(Callback.callbackCFQN(type))
-                    .append("'Address")
-                    .append(", ")
-                    .append(AdaGenerator.makeCall(RETURN_TYPE_CONVERTER, List.of(returnedValue)))
-                    .append(", System.Null_Address)")
-                    .toString();
+                .append(Callback.callbackCFQN(type))
+                .append("'Address")
+                .append(", ")
+                .append(AdaGenerator.makeCall(RETURN_TYPE_CONVERTER, List.of(returnedValue)))
+                .append(", System.Null_Address)")
+                .toString();
         }
     }
 

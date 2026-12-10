@@ -44,7 +44,8 @@ public class TypenameGenerator {
 
     private String nativeTypename(TypeExpr type) {
         return api.rustNativeTypename(
-                ((NativeTypeDecl) api.getContext().getTypeDecl(type.getName())).nativeType);
+            ((NativeTypeDecl) api.getContext().getTypeDecl(type.getName())).nativeType
+        );
     }
 
     // A class or enum is named by its fully qualified Rust type path, so the reference is valid
@@ -65,16 +66,18 @@ public class TypenameGenerator {
 
     /** The safe array type name for an array TypeExpr, e.g. {@code PolyglotArray<i32>}. */
     private String arrayTypename(TypeExpr arrayType) {
-        return RustGenerator.runtimePath("ada::arrays::PolyglotArray")
-                + "<"
-                + elementTypename(arrayType.elementType())
-                + ">";
+        return (
+            RustGenerator.runtimePath("ada::arrays::PolyglotArray")
+            + "<"
+            + elementTypename(arrayType.elementType())
+            + ">"
+        );
     }
 
     // ===== Worker: inner type of a reference (no & prefix) =====
 
     private class SubreferenceTypenameWorker
-            implements RustTypeWorker.SubreferenceTypeWorker<String> {
+        implements RustTypeWorker.SubreferenceTypeWorker<String> {
 
         @Override
         public ProxyContext getContext() {
@@ -159,14 +162,14 @@ public class TypenameGenerator {
 
         @Override
         public String refType(TypeExpr type) {
-            var pointee =
-                    new SubreferenceTypenameWorker() {
-                        @Override
-                        public String classType(TypeExpr classType) {
-                            var name = super.classType(classType);
-                            return type.isConst() ? name : "impl crate::ClassInOut<" + name + ">";
-                        }
-                    }.apply(type.referencedType());
+            var pointee = new SubreferenceTypenameWorker() {
+                @Override
+                public String classType(TypeExpr classType) {
+                    var name = super.classType(classType);
+                    return type.isConst() ? name : "impl crate::ClassInOut<" + name + ">";
+                }
+            }
+                .apply(type.referencedType());
             return RustGenerator.reference(type.isConst(), pointee);
         }
     }
@@ -237,18 +240,19 @@ public class TypenameGenerator {
         @Override
         public String refType(TypeExpr type) {
             return new SubreferenceTypenameWorker() {
-
                 /**
                  * Scalars and enums are returned by copy (inherited from the base worker). A class
                  * is kept alive as a {@code ManuallyDrop} view rather than a borrow.
                  */
                 @Override
                 public String classType(TypeExpr type) {
-                    var name =
-                            userTypename((ClassDecl) api.getContext().getTypeDecl(type.getName()));
+                    var name = userTypename(
+                        (ClassDecl) api.getContext().getTypeDecl(type.getName())
+                    );
                     return RustGenerator.manuallyDropType(name);
                 }
-            }.apply(type.referencedType());
+            }
+                .apply(type.referencedType());
         }
     }
 
@@ -298,7 +302,6 @@ public class TypenameGenerator {
         @Override
         public String refType(TypeExpr refType) {
             return new RustTypeWorker.SubreferenceTypeWorker<String>() {
-
                 @Override
                 public ProxyContext getContext() {
                     return api.getContext();
@@ -337,7 +340,8 @@ public class TypenameGenerator {
                 public String pointerType(TypeExpr type) {
                     return pointerPrefix() + RustGenerator.cVoidPtr(false);
                 }
-            }.apply(refType.referencedType());
+            }
+                .apply(refType.referencedType());
         }
     }
 }

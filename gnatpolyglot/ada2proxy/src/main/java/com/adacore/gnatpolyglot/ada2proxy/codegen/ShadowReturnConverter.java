@@ -54,24 +54,22 @@ public class ShadowReturnConverter {
         public String recordType(Libadalang.BaseTypeDecl type) {
             String accessType = api.asAccess(type);
             return new StringBuilder("type ")
-                    .append(accessType)
-                    .append(" is access all ")
-                    .append(typename)
-                    .append(" with Size => Standard'Address_Size")
-                    .append(";\n")
-                    .append(
-                            AdaGenerator.uncheckedConverter(
-                                    CONVERTER, "System.Address", accessType))
-                    .append(";\n")
-                    .append(AdaGenerator.uncheckedDeallocation(FREE_SUBP, typename, accessType))
-                    .append(";\n")
-                    .append(RETURNED_ACCESS)
-                    .append(" : ")
-                    .append(accessType)
-                    .append(" := ")
-                    .append(AdaGenerator.makeCall(CONVERTER, List.of(RETURNED_VALUE)))
-                    .append(";")
-                    .toString();
+                .append(accessType)
+                .append(" is access all ")
+                .append(typename)
+                .append(" with Size => Standard'Address_Size")
+                .append(";\n")
+                .append(AdaGenerator.uncheckedConverter(CONVERTER, "System.Address", accessType))
+                .append(";\n")
+                .append(AdaGenerator.uncheckedDeallocation(FREE_SUBP, typename, accessType))
+                .append(";\n")
+                .append(RETURNED_ACCESS)
+                .append(" : ")
+                .append(accessType)
+                .append(" := ")
+                .append(AdaGenerator.makeCall(CONVERTER, List.of(RETURNED_VALUE)))
+                .append(";")
+                .toString();
         }
 
         @Override
@@ -88,57 +86,49 @@ public class ShadowReturnConverter {
         public String arrayType(Libadalang.BaseTypeDecl type) {
             String accessType = api.asAccess(type);
             return new StringBuilder("type ")
-                    .append(accessType)
-                    .append(" is access all ")
-                    .append(typename)
-                    .append(" with Size => Standard'Address_Size")
-                    .append(";\n")
-                    .append(
-                            AdaGenerator.uncheckedConverter(
-                                    CONVERTER, "System.Address", accessType))
-                    .append(";\n")
-                    .append(AdaGenerator.uncheckedDeallocation(FREE_SUBP, typename, accessType))
-                    .append(";\n")
-                    .append(RETURNED_ACCESS)
-                    .append(" : ")
-                    .append(accessType)
-                    .append(" := ")
-                    .append(
-                            AdaGenerator.makeCall(
-                                    CONVERTER, List.of(RETURNED_VALUE.concat(".Data"))))
-                    .append(";")
-                    .toString();
+                .append(accessType)
+                .append(" is access all ")
+                .append(typename)
+                .append(" with Size => Standard'Address_Size")
+                .append(";\n")
+                .append(AdaGenerator.uncheckedConverter(CONVERTER, "System.Address", accessType))
+                .append(";\n")
+                .append(AdaGenerator.uncheckedDeallocation(FREE_SUBP, typename, accessType))
+                .append(";\n")
+                .append(RETURNED_ACCESS)
+                .append(" : ")
+                .append(accessType)
+                .append(" := ")
+                .append(AdaGenerator.makeCall(CONVERTER, List.of(RETURNED_VALUE.concat(".Data"))))
+                .append(";")
+                .toString();
         }
 
         @Override
         public String arrayAccessType(Libadalang.BaseTypeDecl type) {
             String accessType = api.asAccess(type);
             return new StringBuilder("type ")
-                    .append(accessType)
-                    .append(" is access all ")
-                    .append(type.pAccessedType(type).pFullyQualifiedName())
-                    .append(" with Size => Standard'Address_Size")
-                    .append(";\n")
-                    .append(
-                            AdaGenerator.uncheckedConverter(
-                                    CONVERTER, "System.Address", accessType))
-                    .append(";\n")
-                    .append(RETURNED_ACCESS)
-                    .append(" : ")
-                    .append(accessType)
-                    .append(" := ")
-                    .append(
-                            AdaGenerator.makeCall(
-                                    CONVERTER, List.of(RETURNED_VALUE.concat(".Data"))))
-                    .append(";")
-                    .toString();
+                .append(accessType)
+                .append(" is access all ")
+                .append(type.pAccessedType(type).pFullyQualifiedName())
+                .append(" with Size => Standard'Address_Size")
+                .append(";\n")
+                .append(AdaGenerator.uncheckedConverter(CONVERTER, "System.Address", accessType))
+                .append(";\n")
+                .append(RETURNED_ACCESS)
+                .append(" : ")
+                .append(accessType)
+                .append(" := ")
+                .append(AdaGenerator.makeCall(CONVERTER, List.of(RETURNED_VALUE.concat(".Data"))))
+                .append(";")
+                .toString();
         }
 
         @Override
         public String accessType(Libadalang.BaseTypeDecl type) {
             return AdaGenerator.uncheckedConverter(CONVERTER, "System.Address", typename)
-                    .append(";\n")
-                    .toString();
+                .append(";\n")
+                .toString();
         }
     }
 
@@ -149,15 +139,15 @@ public class ShadowReturnConverter {
         public BuildWorker(Libadalang.BaseSubpSpec spec) {
             // The result subtype must statically match the one of the upcalling function
             this.typename =
-                    (Subprogram.returnsNotNull(spec) ? "not null " : "")
-                            + spec.pReturnType(spec).pFullyQualifiedName();
+                (Subprogram.returnsNotNull(spec) ? "not null " : "")
+                + spec.pReturnType(spec).pFullyQualifiedName();
         }
 
         public BuildWorker(Subprogram subp) {
             // The result subtype must statically match the one of the upcalling function
             this.typename =
-                    (subp.returnsNotNull() ? "not null " : "")
-                            + subp.getReturnType().pFullyQualifiedName();
+                (subp.returnsNotNull() ? "not null " : "")
+                + subp.getReturnType().pFullyQualifiedName();
         }
 
         private StringBuilder common() {
@@ -176,21 +166,26 @@ public class ShadowReturnConverter {
 
         @Override
         public String characterType(Libadalang.BaseTypeDecl type) {
-            return common().append(
-                            AdaGenerator.makeCast(
-                                    type,
-                                    AdaGenerator.makeCall(
-                                            "Interfaces.C.To_Ada", List.of(RETURNED_VALUE))))
-                    .toString();
+            return common()
+                .append(
+                    AdaGenerator.makeCast(
+                        type,
+                        AdaGenerator.makeCall("Interfaces.C.To_Ada", List.of(RETURNED_VALUE))
+                    )
+                )
+                .toString();
         }
 
         @Override
         public String enumType(Libadalang.BaseTypeDecl type) {
-            return common().append(
-                            AdaGenerator.makeCall(
-                                    type.pFullyQualifiedName().concat("'Enum_Val"),
-                                    List.of(RETURNED_VALUE)))
-                    .toString();
+            return common()
+                .append(
+                    AdaGenerator.makeCall(
+                        type.pFullyQualifiedName().concat("'Enum_Val"),
+                        List.of(RETURNED_VALUE)
+                    )
+                )
+                .toString();
         }
 
         @Override
@@ -203,13 +198,14 @@ public class ShadowReturnConverter {
             // Values are returned on the heap from the target language. However, the parent of the
             // shadow function does not expect an acess or an address, but a value type instead. We
             // need to copy the returned value to the stack and free its heap counterpart.
-            return common().append(RETURNED_ACCESS)
-                    .append(".all")
-                    .append(" do\n")
-                    .append(AdaGenerator.makeCall(FREE_SUBP, List.of(RETURNED_ACCESS)))
-                    .append(";\n")
-                    .append("end return")
-                    .toString();
+            return common()
+                .append(RETURNED_ACCESS)
+                .append(".all")
+                .append(" do\n")
+                .append(AdaGenerator.makeCall(FREE_SUBP, List.of(RETURNED_ACCESS)))
+                .append(";\n")
+                .append("end return")
+                .toString();
         }
 
         @Override
@@ -231,18 +227,22 @@ public class ShadowReturnConverter {
 
         @Override
         public String arrayAccessType(Libadalang.BaseTypeDecl type) {
-            return common().append(
-                            AdaGenerator.makeConditionalExpr(
-                                    RETURNED_ACCESS + " = null",
-                                    "null",
-                                    RETURNED_ACCESS.concat(".all'Unchecked_Access")))
-                    .toString();
+            return common()
+                .append(
+                    AdaGenerator.makeConditionalExpr(
+                        RETURNED_ACCESS + " = null",
+                        "null",
+                        RETURNED_ACCESS.concat(".all'Unchecked_Access")
+                    )
+                )
+                .toString();
         }
 
         @Override
         public String accessType(Libadalang.BaseTypeDecl type) {
-            return common().append(AdaGenerator.makeCall(CONVERTER, List.of(RETURNED_VALUE)))
-                    .toString();
+            return common()
+                .append(AdaGenerator.makeCall(CONVERTER, List.of(RETURNED_VALUE)))
+                .toString();
         }
     }
 

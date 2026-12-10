@@ -39,11 +39,11 @@ public class ParameterConverter {
         @Override
         public String numberType(TypeExpr type) {
             return new StringBuilder(valueTypename)
-                    .append(" ")
-                    .append(valueName)
-                    .append(" = ")
-                    .append(argName)
-                    .toString();
+                .append(" ")
+                .append(valueName)
+                .append(" = ")
+                .append(argName)
+                .toString();
         }
 
         @Override
@@ -54,11 +54,11 @@ public class ParameterConverter {
         @Override
         public String classType(TypeExpr type) {
             return new StringBuilder(valueTypename)
-                    .append(" ")
-                    .append(valueName)
-                    .append(" = ")
-                    .append(JavaGenerator.makeGetAddress(argName))
-                    .toString();
+                .append(" ")
+                .append(valueName)
+                .append(" = ")
+                .append(JavaGenerator.makeGetAddress(argName))
+                .toString();
         }
 
         @Override
@@ -69,7 +69,6 @@ public class ParameterConverter {
         @Override
         public String refType(TypeExpr type) {
             return new JavaTypeWorker.JavaSubreferenceTypeWorker<String>() {
-
                 @Override
                 public ProxyContext getContext() {
                     return api.getContext();
@@ -78,12 +77,12 @@ public class ParameterConverter {
                 @Override
                 public String numberType(TypeExpr type) {
                     return new StringBuilder(valueTypename)
-                            .append(" ")
-                            .append(valueName)
-                            .append(" = ")
-                            .append(argName)
-                            .append(".getBuffer()")
-                            .toString();
+                        .append(" ")
+                        .append(valueName)
+                        .append(" = ")
+                        .append(argName)
+                        .append(".getBuffer()")
+                        .toString();
                 }
 
                 @Override
@@ -109,55 +108,55 @@ public class ParameterConverter {
                 @Override
                 public String pointerType(TypeExpr type) {
                     return new StringBuilder(makeObjectOwnershipCheck(param, argName))
-                            .append(valueTypename)
-                            .append(" ")
-                            .append(valueName)
-                            .append(" = ")
-                            .append(argName)
-                            .toString();
+                        .append(valueTypename)
+                        .append(" ")
+                        .append(valueName)
+                        .append(" = ")
+                        .append(argName)
+                        .toString();
                 }
 
                 @Override
                 public String functionType(TypeExpr type) {
                     return new StringBuilder(valueTypename)
-                            .append(" ")
-                            .append(valueName)
-                            .append(" = ")
-                            .append(argName)
-                            .toString();
+                        .append(" ")
+                        .append(valueName)
+                        .append(" = ")
+                        .append(argName)
+                        .toString();
                 }
-            }.apply(type.referencedType());
+            }
+                .apply(type.referencedType());
         }
 
         @Override
         public String arrayType(TypeExpr type) {
             return new StringBuilder(valueTypename)
-                    .append(" ")
-                    .append(valueName)
-                    .append(" = ")
-                    .append(JavaGenerator.makeGetData(argName))
-                    .toString();
+                .append(" ")
+                .append(valueName)
+                .append(" = ")
+                .append(JavaGenerator.makeGetData(argName))
+                .toString();
         }
 
         @Override
         public String enumType(TypeExpr type) {
             return new StringBuilder(valueTypename)
-                    .append(" ")
-                    .append(valueName)
-                    .append(" = ")
-                    .append(argName)
-                    .append(".value")
-                    .toString();
+                .append(" ")
+                .append(valueName)
+                .append(" = ")
+                .append(argName)
+                .append(".value")
+                .toString();
         }
 
         @Override
         public String pointerType(TypeExpr type) {
-            StringBuilder builder =
-                    new StringBuilder(makeObjectOwnershipCheck(param, argName))
-                            .append(valueTypename)
-                            .append(" ")
-                            .append(valueName)
-                            .append(" = ");
+            StringBuilder builder = new StringBuilder(makeObjectOwnershipCheck(param, argName))
+                .append(valueTypename)
+                .append(" ")
+                .append(valueName)
+                .append(" = ");
             if (getContext().isStringOrArray(type.pointedType())) {
                 builder.append(JavaGenerator.makeOptGetData(argName));
             } else {
@@ -169,11 +168,11 @@ public class ParameterConverter {
         @Override
         public String functionType(TypeExpr type) {
             return new StringBuilder(valueTypename)
-                    .append(" ")
-                    .append(valueName)
-                    .append(" = ")
-                    .append(argName)
-                    .toString();
+                .append(" ")
+                .append(valueName)
+                .append(" = ")
+                .append(argName)
+                .toString();
         }
     }
 
@@ -206,11 +205,11 @@ public class ParameterConverter {
         @Override
         public String numberType(TypeExpr type) {
             return new StringBuilder(valueTypename)
-                    .append(" ")
-                    .append(valueName)
-                    .append(" = ")
-                    .append(CGenerator.makeCast(valueTypename, argName))
-                    .toString();
+                .append(" ")
+                .append(valueName)
+                .append(" = ")
+                .append(CGenerator.makeCast(valueTypename, argName))
+                .toString();
         }
 
         @Override
@@ -221,23 +220,24 @@ public class ParameterConverter {
         @Override
         public String classType(TypeExpr type) {
             return new StringBuilder(valueTypename)
-                    .append(" ")
-                    .append(valueName)
-                    .append(" = ")
-                    .append(CGenerator.makeCast(valueTypename, argName))
-                    .toString();
+                .append(" ")
+                .append(valueName)
+                .append(" = ")
+                .append(CGenerator.makeCast(valueTypename, argName))
+                .toString();
         }
 
         @Override
         public String pointerType(TypeExpr type) {
-            if (getContext().isStringOrArray(type.pointedType()))
-                return arrayType(type.pointedType());
+            if (getContext().isStringOrArray(type.pointedType())) return arrayType(
+                type.pointedType()
+            );
             return new StringBuilder(valueTypename)
-                    .append(" ")
-                    .append(valueName)
-                    .append(" = ")
-                    .append(CGenerator.makeCast(valueTypename, argName))
-                    .toString();
+                .append(" ")
+                .append(valueName)
+                .append(" = ")
+                .append(CGenerator.makeCast(valueTypename, argName))
+                .toString();
         }
 
         @Override
@@ -248,7 +248,6 @@ public class ParameterConverter {
         @Override
         public String refType(TypeExpr refType) {
             return new JavaTypeWorker.JavaSubreferenceTypeWorker<String>() {
-
                 @Override
                 public ProxyContext getContext() {
                     return api.getContext();
@@ -257,15 +256,16 @@ public class ParameterConverter {
                 private String makeScalarRefParam(TypeExpr type) {
                     String ptrTypename = api.cTypename(refType);
                     return new StringBuilder(ptrTypename)
-                            .append(" ")
-                            .append(valueName)
-                            .append(" = ")
-                            .append(
-                                    CGenerator.makeCast(
-                                            ptrTypename,
-                                            CGenerator.makeJNICall(
-                                                    "GetDirectBufferAddress", List.of(argName))))
-                            .toString();
+                        .append(" ")
+                        .append(valueName)
+                        .append(" = ")
+                        .append(
+                            CGenerator.makeCast(
+                                ptrTypename,
+                                CGenerator.makeJNICall("GetDirectBufferAddress", List.of(argName))
+                            )
+                        )
+                        .toString();
                 }
 
                 @Override
@@ -286,11 +286,11 @@ public class ParameterConverter {
                 @Override
                 public String classType(TypeExpr type) {
                     return new StringBuilder(valueTypename)
-                            .append(" ")
-                            .append(valueName)
-                            .append(" = ")
-                            .append(CGenerator.makeCast(valueTypename, argName))
-                            .toString();
+                        .append(" ")
+                        .append(valueName)
+                        .append(" = ")
+                        .append(CGenerator.makeCast(valueTypename, argName))
+                        .toString();
                 }
 
                 @Override
@@ -306,47 +306,51 @@ public class ParameterConverter {
                     String bufferTypename = api.cTypename(pointedType);
                     CharSequence convertedData;
                     if (getContext().isStringOrArray(pointedType)) {
-                        convertedData =
-                                CGenerator.makeCall(
-                                        "gnatpolyglot_proxy2java_to_array_data",
-                                        List.of("env", dataName));
+                        convertedData = CGenerator.makeCall(
+                            "gnatpolyglot_proxy2java_to_array_data",
+                            List.of("env", dataName)
+                        );
                     } else {
-                        convertedData =
-                                CGenerator.makeTernary(
-                                        dataName + " != NULL",
-                                        CGenerator.makeCast(
-                                                bufferTypename + "*",
-                                                CGenerator.makeJNICall(
-                                                        "CallLongMethod",
-                                                        "PolyglotData_getAddress_method(env)",
-                                                        List.of(dataName))),
-                                        "NULL");
+                        convertedData = CGenerator.makeTernary(
+                            dataName + " != NULL",
+                            CGenerator.makeCast(
+                                bufferTypename + "*",
+                                CGenerator.makeJNICall(
+                                    "CallLongMethod",
+                                    "PolyglotData_getAddress_method(env)",
+                                    List.of(dataName)
+                                )
+                            ),
+                            "NULL"
+                        );
                     }
                     // Get the PolyglotData of the referenced object.
                     return new StringBuilder("jobject ")
-                            .append(dataName)
-                            .append(" = ")
-                            .append(
-                                    CGenerator.makeJNICall(
-                                            "CallObjectMethod",
-                                            "ObjectRef_getData_method(env)",
-                                            List.of(argName)))
-                            .append(";\n")
-                            // Create a buffer value holding the native data.
-                            .append(bufferTypename)
-                            .append(" ")
-                            .append(bufferName)
-                            .append(" = ")
-                            .append(convertedData)
-                            .append(";\n")
-                            // The value passed to the symbol is the address to the buffer.
-                            .append(valueTypename)
-                            .append(" ")
-                            .append(valueName)
-                            .append(" = ")
-                            .append("&")
-                            .append(bufferName)
-                            .toString();
+                        .append(dataName)
+                        .append(" = ")
+                        .append(
+                            CGenerator.makeJNICall(
+                                "CallObjectMethod",
+                                "ObjectRef_getData_method(env)",
+                                List.of(argName)
+                            )
+                        )
+                        .append(";\n")
+                        // Create a buffer value holding the native data.
+                        .append(bufferTypename)
+                        .append(" ")
+                        .append(bufferName)
+                        .append(" = ")
+                        .append(convertedData)
+                        .append(";\n")
+                        // The value passed to the symbol is the address to the buffer.
+                        .append(valueTypename)
+                        .append(" ")
+                        .append(valueName)
+                        .append(" = ")
+                        .append("&")
+                        .append(bufferName)
+                        .toString();
                 }
 
                 @Override
@@ -359,56 +363,61 @@ public class ParameterConverter {
                     String vm = api.makeTemp(param.name, "jvm");
                     String buffer = api.makeTemp(param.name, "buffer");
                     return new StringBuilder("JavaVM *")
-                            .append(vm)
-                            .append(";")
-                            .append(CGenerator.makeJNICall("GetJavaVM", List.of("&" + vm)))
-                            .append(";\n")
-                            .append(api.cTypename(type))
-                            .append(" ")
-                            .append(buffer)
-                            .append(" = {")
-                            .append(" .addr = ")
-                            .append(api.getJNIUpCallbackName((FunctionTypeExpr) type))
-                            .append(", .data = ")
-                            .append(
-                                    CGenerator.makeJNICall(
-                                            "CallObjectMethod",
-                                            "FunctionRef_get_method(env)",
-                                            List.of(api.jniArgName(param.name))))
-                            .append(", .extra = ")
-                            .append(vm)
-                            .append("}")
-                            .append(";\n")
-                            .append(valueTypename)
-                            .append(" ")
-                            .append(valueName)
-                            .append(" = &")
-                            .append(buffer)
-                            .toString();
+                        .append(vm)
+                        .append(";")
+                        .append(CGenerator.makeJNICall("GetJavaVM", List.of("&" + vm)))
+                        .append(";\n")
+                        .append(api.cTypename(type))
+                        .append(" ")
+                        .append(buffer)
+                        .append(" = {")
+                        .append(" .addr = ")
+                        .append(api.getJNIUpCallbackName((FunctionTypeExpr) type))
+                        .append(", .data = ")
+                        .append(
+                            CGenerator.makeJNICall(
+                                "CallObjectMethod",
+                                "FunctionRef_get_method(env)",
+                                List.of(api.jniArgName(param.name))
+                            )
+                        )
+                        .append(", .extra = ")
+                        .append(vm)
+                        .append("}")
+                        .append(";\n")
+                        .append(valueTypename)
+                        .append(" ")
+                        .append(valueName)
+                        .append(" = &")
+                        .append(buffer)
+                        .toString();
                 }
-            }.apply(refType.referencedType());
+            }
+                .apply(refType.referencedType());
         }
 
         @Override
         public String arrayType(TypeExpr type) {
             return new StringBuilder("struct array_data ")
-                    .append(valueName)
-                    .append(" = ")
-                    .append(
-                            CGenerator.makeCall(
-                                    "gnatpolyglot_proxy2java_to_array_data",
-                                    List.of("env", argName)))
-                    .toString();
+                .append(valueName)
+                .append(" = ")
+                .append(
+                    CGenerator.makeCall(
+                        "gnatpolyglot_proxy2java_to_array_data",
+                        List.of("env", argName)
+                    )
+                )
+                .toString();
         }
 
         @Override
         public String enumType(TypeExpr type) {
             return new StringBuilder(valueTypename)
-                    .append(" ")
-                    .append(valueName)
-                    .append(" = ")
-                    .append(CGenerator.makeCast(valueTypename, argName))
-                    .toString();
+                .append(" ")
+                .append(valueName)
+                .append(" = ")
+                .append(CGenerator.makeCast(valueTypename, argName))
+                .toString();
         }
 
         @Override
@@ -419,22 +428,22 @@ public class ParameterConverter {
             // - a pointer to the JVM
             String vm = api.makeTemp(param.name, "jvm");
             return new StringBuilder("JavaVM *")
-                    .append(vm)
-                    .append(";")
-                    .append(CGenerator.makeJNICall("GetJavaVM", List.of("&" + vm)))
-                    .append(";\n")
-                    .append(valueTypename)
-                    .append(" ")
-                    .append(valueName)
-                    .append(" = {")
-                    .append(" .addr = ")
-                    .append(api.getJNIUpCallbackName(((FunctionTypeExpr) type)))
-                    .append(", .data = ")
-                    .append(argName)
-                    .append(", .extra = ")
-                    .append(vm)
-                    .append("}")
-                    .toString();
+                .append(vm)
+                .append(";")
+                .append(CGenerator.makeJNICall("GetJavaVM", List.of("&" + vm)))
+                .append(";\n")
+                .append(valueTypename)
+                .append(" ")
+                .append(valueName)
+                .append(" = {")
+                .append(" .addr = ")
+                .append(api.getJNIUpCallbackName(((FunctionTypeExpr) type)))
+                .append(", .data = ")
+                .append(argName)
+                .append(", .extra = ")
+                .append(vm)
+                .append("}")
+                .toString();
         }
     }
 
@@ -469,76 +478,85 @@ public class ParameterConverter {
         }
         String owner = api.javaOwner(param.transfer.required_owner);
         return new StringBuilder("if (")
-                .append(nullCheck)
-                .append("&& ")
-                .append(JavaGenerator.makeMethodCall(owner, "compareTo", List.of(getOwner)))
-                .append(" > 0)\n")
-                .append("throw ")
-                .append(
-                        JavaGenerator.makeNew(
-                                "IllegalArgumentException",
-                                List.of("\"" + argName + ": owner should be \" + " + owner)))
-                .append(";\n")
-                .toString();
+            .append(nullCheck)
+            .append("&& ")
+            .append(JavaGenerator.makeMethodCall(owner, "compareTo", List.of(getOwner)))
+            .append(" > 0)\n")
+            .append("throw ")
+            .append(
+                JavaGenerator.makeNew(
+                    "IllegalArgumentException",
+                    List.of("\"" + argName + ": owner should be \" + " + owner)
+                )
+            )
+            .append(";\n")
+            .toString();
     }
 
     public String jniParamUpdate(Parameter param) {
-        if (!param.type.isReference()
-                || !(param.type.referencedType().isPointer()
-                        || param.type.referencedType().isFunction())
-                || (param.type.isReference() && param.type.isConst())) return "";
+        if (
+            !param.type.isReference()
+            || !(param.type.referencedType().isPointer()
+                || param.type.referencedType().isFunction())
+            || (param.type.isReference() && param.type.isConst())
+        ) return "";
         if (param.type.referencedType().isPointer()) {
-            String jobjectConverter =
-                    api.getContext().isStringOrArray(param.type.referencedType().pointedType())
-                            ? "gnatpolyglot_proxy2java_to_ArrayData"
-                            : "gnatpolyglot_proxy2java_to_Pointer";
+            String jobjectConverter = api
+                    .getContext()
+                    .isStringOrArray(param.type.referencedType().pointedType())
+                ? "gnatpolyglot_proxy2java_to_ArrayData"
+                : "gnatpolyglot_proxy2java_to_Pointer";
             // Convert the native data to the corresponding PolyglotData and call the update
             // method of ObjectRef.
             return CGenerator.makeJNICall(
-                            "CallVoidMethod",
-                            "ObjectRef_update_method(env)",
-                            List.of(
-                                    api.jniArgName(param.name),
-                                    CGenerator.makeCall(
-                                            jobjectConverter,
-                                            List.of(
-                                                    "env",
-                                                    CGenerator.deref(
-                                                            api.jniValueName(param.name))))))
-                    .append(";")
-                    .toString();
+                "CallVoidMethod",
+                "ObjectRef_update_method(env)",
+                List.of(
+                    api.jniArgName(param.name),
+                    CGenerator.makeCall(
+                        jobjectConverter,
+                        List.of("env", CGenerator.deref(api.jniValueName(param.name)))
+                    )
+                )
+            )
+                .append(";")
+                .toString();
         } else {
             // If the data field was modified, create a lambda that calls the newly-modified
             // callback data
             // and update the value held by the reference object.
             String valueName = api.jniValueName(param.name);
             return new StringBuilder("if (!")
-                    .append(
+                .append(
+                    CGenerator.makeJNICall(
+                        "IsSameObject",
+                        List.of(
+                            valueName + "->data",
                             CGenerator.makeJNICall(
-                                    "IsSameObject",
-                                    List.of(
-                                            valueName + "->data",
-                                            CGenerator.makeJNICall(
-                                                    "CallObjectMethod",
-                                                    "FunctionRef_get_method(env)",
-                                                    List.of(api.jniArgName(param.name))))))
-                    .append(")")
-                    .append(
-                            CGenerator.makeJNICall(
-                                            "CallVoidMethod",
-                                            "FunctionRef_set_method(env)",
-                                            List.of(
-                                                    api.jniArgName(param.name),
-                                                    CGenerator.makeCall(
-                                                            api.getJNILambdaName(
-                                                                    (FunctionTypeExpr)
-                                                                            param.type
-                                                                                    .referencedType()),
-                                                            List.of(
-                                                                    "env",
-                                                                    CGenerator.deref(valueName)))))
-                                    .append(";"))
-                    .toString();
+                                "CallObjectMethod",
+                                "FunctionRef_get_method(env)",
+                                List.of(api.jniArgName(param.name))
+                            )
+                        )
+                    )
+                )
+                .append(")")
+                .append(
+                    CGenerator.makeJNICall(
+                        "CallVoidMethod",
+                        "FunctionRef_set_method(env)",
+                        List.of(
+                            api.jniArgName(param.name),
+                            CGenerator.makeCall(
+                                api.getJNILambdaName(
+                                    (FunctionTypeExpr) param.type.referencedType()
+                                ),
+                                List.of("env", CGenerator.deref(valueName))
+                            )
+                        )
+                    ).append(";")
+                )
+                .toString();
         }
     }
 }

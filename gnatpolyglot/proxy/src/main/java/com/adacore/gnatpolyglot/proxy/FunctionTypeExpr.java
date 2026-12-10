@@ -26,9 +26,10 @@ public class FunctionTypeExpr extends TypeExpr {
 
     @JsonCreator
     public FunctionTypeExpr(
-            @JsonProperty(value = "parameters", required = true) List<Parameter> parameters,
-            @JsonProperty(value = "return_type", required = true) TypeExpr returnType,
-            @JsonProperty(value = "return_owner", required = true) Owner returnOwner) {
+        @JsonProperty(value = "parameters", required = true) List<Parameter> parameters,
+        @JsonProperty(value = "return_type", required = true) TypeExpr returnType,
+        @JsonProperty(value = "return_owner", required = true) Owner returnOwner
+    ) {
         this.parameters = parameters;
         this.returnType = returnType;
         this.returnOwner = returnOwner;
@@ -53,9 +54,11 @@ public class FunctionTypeExpr extends TypeExpr {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (obj instanceof FunctionTypeExpr other) {
-            return Objects.deepEquals(parameters, other.parameters)
-                    && Objects.deepEquals(returnType, other.returnType)
-                    && Objects.deepEquals(returnOwner, other.returnOwner);
+            return (
+                Objects.deepEquals(parameters, other.parameters)
+                && Objects.deepEquals(returnType, other.returnType)
+                && Objects.deepEquals(returnOwner, other.returnOwner)
+            );
         }
         return false;
     }

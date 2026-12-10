@@ -9,13 +9,15 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "kind")
-@JsonSubTypes({
-    @JsonSubTypes.Type(value = NameTypeExpr.class, name = "typename"),
-    @JsonSubTypes.Type(value = ReferenceTypeExpr.class, name = "reference"),
-    @JsonSubTypes.Type(value = ArrayTypeExpr.class, name = "array"),
-    @JsonSubTypes.Type(value = PointerTypeExpr.class, name = "pointer"),
-    @JsonSubTypes.Type(value = FunctionTypeExpr.class, name = "function")
-})
+@JsonSubTypes(
+    {
+        @JsonSubTypes.Type(value = NameTypeExpr.class, name = "typename"),
+        @JsonSubTypes.Type(value = ReferenceTypeExpr.class, name = "reference"),
+        @JsonSubTypes.Type(value = ArrayTypeExpr.class, name = "array"),
+        @JsonSubTypes.Type(value = PointerTypeExpr.class, name = "pointer"),
+        @JsonSubTypes.Type(value = FunctionTypeExpr.class, name = "function"),
+    }
+)
 /** Base class to represent type expressions. */
 public abstract class TypeExpr implements ProxyObject {
 
@@ -39,13 +41,15 @@ public abstract class TypeExpr implements ProxyObject {
 
     /** Return whether the type is constant. */
     public boolean isConst() {
-        return (this instanceof ReferenceTypeExpr ref && ref.isConst)
-                || (this instanceof PointerTypeExpr ptr && ptr.isConst);
+        return (
+            (this instanceof ReferenceTypeExpr ref && ref.isConst)
+            || (this instanceof PointerTypeExpr ptr && ptr.isConst)
+        );
     }
 
     /** Return whether the type is NonNull. */
     public boolean isNonNull() {
-        return this instanceof PointerTypeExpr ptr && ptr.isNonNull || !isPointer();
+        return (this instanceof PointerTypeExpr ptr && ptr.isNonNull) || !isPointer();
     }
 
     public TypeExpr referencedType() {

@@ -13,7 +13,6 @@ import com.adacore.gnatpolyglot.proxy.TypeWorker;
  * bound similarly, and string are bound similarly to arrays.
  */
 public interface CppTypeWorker<T> extends TypeWorker<T> {
-
     default T charType(TypeExpr type) {
         return numberType(type);
     }
@@ -35,5 +34,5 @@ public interface CppTypeWorker<T> extends TypeWorker<T> {
      * traversed. In essence, some types are no longer reachable.
      */
     public interface SubreferenceTypeWorker<T>
-            extends CppTypeWorker<T>, TypeWorker.SubreferenceTypeWorker<T> {}
+        extends CppTypeWorker<T>, TypeWorker.SubreferenceTypeWorker<T> {}
 }

@@ -88,17 +88,18 @@ public class ClassDecl extends TypeDecl {
 
     @JsonCreator
     public ClassDecl(
-            @JsonProperty(value = "name", required = true) FullyQualifiedName name,
-            @JsonProperty(value = "doc", required = true) String doc,
-            @JsonProperty(value = "parent") FullyQualifiedName parent,
-            @JsonProperty(value = "size", required = true) int size,
-            @JsonProperty(value = "inheritability", required = true) Inheritability inheritability,
-            @JsonProperty(value = "fields", required = true) List<Field> fields,
-            @JsonProperty(value = "vtable") List<VTableEntry> vtable,
-            @JsonProperty(value = "identificator") String identificator,
-            @JsonProperty(value = "id") Integer id,
-            @JsonProperty(value = "ownerSetter") String ownserSetter,
-            @JsonProperty(value = "back_ref_updater") String backRefUpdater) {
+        @JsonProperty(value = "name", required = true) FullyQualifiedName name,
+        @JsonProperty(value = "doc", required = true) String doc,
+        @JsonProperty(value = "parent") FullyQualifiedName parent,
+        @JsonProperty(value = "size", required = true) int size,
+        @JsonProperty(value = "inheritability", required = true) Inheritability inheritability,
+        @JsonProperty(value = "fields", required = true) List<Field> fields,
+        @JsonProperty(value = "vtable") List<VTableEntry> vtable,
+        @JsonProperty(value = "identificator") String identificator,
+        @JsonProperty(value = "id") Integer id,
+        @JsonProperty(value = "ownerSetter") String ownserSetter,
+        @JsonProperty(value = "back_ref_updater") String backRefUpdater
+    ) {
         super(name, doc);
         this.parent = parent;
         this.size = size;

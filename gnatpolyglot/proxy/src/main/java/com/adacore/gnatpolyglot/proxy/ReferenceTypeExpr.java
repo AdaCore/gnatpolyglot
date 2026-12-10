@@ -22,8 +22,9 @@ public class ReferenceTypeExpr extends TypeExpr {
 
     @JsonCreator
     public ReferenceTypeExpr(
-            @JsonProperty(value = "type_expr", required = true) TypeExpr typeExpr,
-            @JsonProperty(value = "is_const") boolean isConst) {
+        @JsonProperty(value = "type_expr", required = true) TypeExpr typeExpr,
+        @JsonProperty(value = "is_const") boolean isConst
+    ) {
         this.typeExpr = typeExpr;
         this.isConst = isConst;
     }
@@ -47,8 +48,9 @@ public class ReferenceTypeExpr extends TypeExpr {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (obj instanceof ReferenceTypeExpr other) {
-            return this.isConst == other.isConst
-                    && Objects.deepEquals(this.typeExpr, other.typeExpr);
+            return (
+                this.isConst == other.isConst && Objects.deepEquals(this.typeExpr, other.typeExpr)
+            );
         }
         return false;
     }

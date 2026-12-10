@@ -82,45 +82,53 @@ public class ParamUpdater {
             String valueArg = api.valueName(name);
             String eqFunction = type.pParentBasicDecl().pFullyQualifiedName().concat(".\"=\"");
             return new StringBuilder("declare\n")
-                    .append(polyglotArray)
-                    .append(" : ")
-                    .append(api.cInterfaceTypename(type.pAccessedType(type)))
-                    .append(" with Address => ")
-                    .append(api.argName(name))
-                    .append(";\n")
-                    .append(AdaGenerator.makeImport(polyglotArray))
-                    .append(";\n")
-                    .append("begin\n")
-                    .append(polyglotArray)
-                    .append(".First := ")
-                    .append(
-                            AdaGenerator.makeConditionalExpr(
-                                    AdaGenerator.makeCall(eqFunction, List.of(valueArg, "null")),
-                                    "1",
-                                    AdaGenerator.makeCall(
-                                            "Interfaces.C.int",
-                                            List.of(valueArg.concat(".all'First")))))
-                    .append(";\n")
-                    .append(polyglotArray)
-                    .append(".Last := ")
-                    .append(
-                            AdaGenerator.makeConditionalExpr(
-                                    AdaGenerator.makeCall(eqFunction, List.of(valueArg, "null")),
-                                    "0",
-                                    AdaGenerator.makeCall(
-                                            "Interfaces.C.int",
-                                            List.of(valueArg.concat(".all'Last")))))
-                    .append(";\n")
-                    .append(polyglotArray)
-                    .append(".Data := ")
-                    .append(
-                            AdaGenerator.makeConditionalExpr(
-                                    AdaGenerator.makeCall(eqFunction, List.of(valueArg, "null")),
-                                    "System.Null_Address",
-                                    valueArg.concat(".all'Address")))
-                    .append(";\n")
-                    .append("end;")
-                    .toString();
+                .append(polyglotArray)
+                .append(" : ")
+                .append(api.cInterfaceTypename(type.pAccessedType(type)))
+                .append(" with Address => ")
+                .append(api.argName(name))
+                .append(";\n")
+                .append(AdaGenerator.makeImport(polyglotArray))
+                .append(";\n")
+                .append("begin\n")
+                .append(polyglotArray)
+                .append(".First := ")
+                .append(
+                    AdaGenerator.makeConditionalExpr(
+                        AdaGenerator.makeCall(eqFunction, List.of(valueArg, "null")),
+                        "1",
+                        AdaGenerator.makeCall(
+                            "Interfaces.C.int",
+                            List.of(valueArg.concat(".all'First"))
+                        )
+                    )
+                )
+                .append(";\n")
+                .append(polyglotArray)
+                .append(".Last := ")
+                .append(
+                    AdaGenerator.makeConditionalExpr(
+                        AdaGenerator.makeCall(eqFunction, List.of(valueArg, "null")),
+                        "0",
+                        AdaGenerator.makeCall(
+                            "Interfaces.C.int",
+                            List.of(valueArg.concat(".all'Last"))
+                        )
+                    )
+                )
+                .append(";\n")
+                .append(polyglotArray)
+                .append(".Data := ")
+                .append(
+                    AdaGenerator.makeConditionalExpr(
+                        AdaGenerator.makeCall(eqFunction, List.of(valueArg, "null")),
+                        "System.Null_Address",
+                        valueArg.concat(".all'Address")
+                    )
+                )
+                .append(";\n")
+                .append("end;")
+                .toString();
         }
 
         @Override
@@ -131,44 +139,45 @@ public class ParamUpdater {
         @Override
         public String subpAccessType(BaseTypeDecl type) {
             if (!isOutMode) return "";
-            String subpName =
-                    name.concat(Name.fromPascalWithUnderscore("Subprogram"))
-                            .toPascalWithUnderscore();
+            String subpName = name
+                .concat(Name.fromPascalWithUnderscore("Subprogram"))
+                .toPascalWithUnderscore();
             String bufferName = api.makeTemp(name, "Buffer");
             String valueName = api.valueName(name);
             String converter = api.makeTemp(name, "Converter");
-            StringBuilder builder =
-                    new StringBuilder("declare\n")
-                            .append(
-                                    AdaGenerator.uncheckedConverter(
-                                            converter,
-                                            type.pFullyQualifiedName(),
-                                            "System.Address"))
-                            .append(";\n")
-                            .append(bufferName)
-                            .append(" : ")
-                            .append(api.cInterfaceTypename(type))
-                            .append(" with Address => ")
-                            .append(api.argName(name))
-                            .append(";")
-                            .append(AdaGenerator.makeImport(bufferName))
-                            .append(";\n")
-                            .append("begin\n")
-                            .append("if ")
-                            .append(valueName)
-                            .append(" /= ")
-                            .append(subpName)
-                            .append("'Unrestricted_Access then\n")
-                            .append(bufferName)
-                            .append(" := (")
-                            .append(Callback.callbackCFQN(type))
-                            .append("'Address")
-                            .append(", ")
-                            .append(AdaGenerator.makeCall(converter, List.of(valueName)))
-                            .append(", System.Null_Address)")
-                            .append(";\n")
-                            .append("end if;")
-                            .append("end;");
+            StringBuilder builder = new StringBuilder("declare\n")
+                .append(
+                    AdaGenerator.uncheckedConverter(
+                        converter,
+                        type.pFullyQualifiedName(),
+                        "System.Address"
+                    )
+                )
+                .append(";\n")
+                .append(bufferName)
+                .append(" : ")
+                .append(api.cInterfaceTypename(type))
+                .append(" with Address => ")
+                .append(api.argName(name))
+                .append(";")
+                .append(AdaGenerator.makeImport(bufferName))
+                .append(";\n")
+                .append("begin\n")
+                .append("if ")
+                .append(valueName)
+                .append(" /= ")
+                .append(subpName)
+                .append("'Unrestricted_Access then\n")
+                .append(bufferName)
+                .append(" := (")
+                .append(Callback.callbackCFQN(type))
+                .append("'Address")
+                .append(", ")
+                .append(AdaGenerator.makeCall(converter, List.of(valueName)))
+                .append(", System.Null_Address)")
+                .append(";\n")
+                .append("end if;")
+                .append("end;");
 
             return builder.toString();
         }
@@ -185,7 +194,9 @@ public class ParamUpdater {
         }
 
         public UpcallWorker(
-                Libadalang.DefiningName paramName, Libadalang.BaseFormalParamDecl paramDecl) {
+            Libadalang.DefiningName paramName,
+            Libadalang.BaseFormalParamDecl paramDecl
+        ) {
             this.isOutMode = SubpParam.isOutMode(paramDecl);
             this.name = AdaAPI.getName(paramName);
         }
@@ -243,39 +254,45 @@ public class ParamUpdater {
             String valueName = api.valueName(name);
             String argName = api.argName(name);
             return new StringBuilder("declare\n")
-                    .append(tmpAccess)
-                    .append(" : ")
-                    .append(type.pFullyQualifiedName())
-                    .append(";\n")
-                    .append(fatPtr)
-                    .append(" : GNATpolyglot.Ada.Arrays.Fat_Pointer := (")
-                    .append(valueName)
-                    .append(".Data, ")
-                    .append(
+                .append(tmpAccess)
+                .append(" : ")
+                .append(type.pFullyQualifiedName())
+                .append(";\n")
+                .append(fatPtr)
+                .append(" : GNATpolyglot.Ada.Arrays.Fat_Pointer := (")
+                .append(valueName)
+                .append(".Data, ")
+                .append(
+                    AdaGenerator.makeCall(
+                        "System.Storage_Elements.\"-\"",
+                        List.of(
+                            valueName.concat(".Data"),
                             AdaGenerator.makeCall(
-                                    "System.Storage_Elements.\"-\"",
-                                    List.of(
-                                            valueName.concat(".Data"),
-                                            AdaGenerator.makeCall(
-                                                    "System.Storage_Elements.\"/\"",
-                                                    List.of(
-                                                            type.pAccessedType(type)
-                                                                    .pFullyQualifiedName()
-                                                                    .concat("'Descriptor_Size"),
-                                                            "8")))))
-                    .append(");\n")
-                    .append("for ")
-                    .append(fatPtr)
-                    .append("'Address use ")
-                    .append(tmpAccess)
-                    .append("'Address;\n")
-                    .append("begin\n")
-                    .append(argName)
-                    .append(" := ")
-                    .append(tmpAccess)
-                    .append(";\n")
-                    .append("end;")
-                    .toString();
+                                "System.Storage_Elements.\"/\"",
+                                List.of(
+                                    type
+                                        .pAccessedType(type)
+                                        .pFullyQualifiedName()
+                                        .concat("'Descriptor_Size"),
+                                    "8"
+                                )
+                            )
+                        )
+                    )
+                )
+                .append(");\n")
+                .append("for ")
+                .append(fatPtr)
+                .append("'Address use ")
+                .append(tmpAccess)
+                .append("'Address;\n")
+                .append("begin\n")
+                .append(argName)
+                .append(" := ")
+                .append(tmpAccess)
+                .append(";\n")
+                .append("end;")
+                .toString();
         }
 
         @Override
@@ -285,17 +302,21 @@ public class ParamUpdater {
             String valueName = api.valueName(name);
             String argName = api.argName(name);
             return new StringBuilder("declare\n")
-                    .append(
-                            AdaGenerator.uncheckedConverter(
-                                    converter, "System.Address", type.pFullyQualifiedName()))
-                    .append(";\n")
-                    .append("begin\n")
-                    .append(argName)
-                    .append(" := ")
-                    .append(AdaGenerator.makeCall(converter, List.of(valueName)))
-                    .append(";\n")
-                    .append("end;")
-                    .toString();
+                .append(
+                    AdaGenerator.uncheckedConverter(
+                        converter,
+                        "System.Address",
+                        type.pFullyQualifiedName()
+                    )
+                )
+                .append(";\n")
+                .append("begin\n")
+                .append(argName)
+                .append(" := ")
+                .append(AdaGenerator.makeCall(converter, List.of(valueName)))
+                .append(";\n")
+                .append("end;")
+                .toString();
         }
     }
 
@@ -311,7 +332,7 @@ public class ParamUpdater {
 
     public String build(Libadalang.DefiningName paramName) {
         Libadalang.BaseFormalParamDecl paramDecl =
-                (Libadalang.BaseFormalParamDecl) paramName.pBasicDecl();
+            (Libadalang.BaseFormalParamDecl) paramName.pBasicDecl();
         return new Worker(paramName, paramDecl).apply(paramDecl.pFormalType(paramDecl));
     }
 
@@ -321,7 +342,7 @@ public class ParamUpdater {
 
     public String buildUpcall(Libadalang.DefiningName paramName) {
         Libadalang.BaseFormalParamDecl paramDecl =
-                (Libadalang.BaseFormalParamDecl) paramName.pBasicDecl();
+            (Libadalang.BaseFormalParamDecl) paramName.pBasicDecl();
         return new UpcallWorker(paramName, paramDecl).apply(paramDecl.pFormalType(paramDecl));
     }
 }

@@ -20,12 +20,12 @@ import java.util.Optional;
 public class CppPrinter extends Printer {
 
     /** The template rendering engine. */
-    private final TemplateEngine templateEngine =
-            TemplateEngine.createPrecompiled(
-                    Path.of("jte-classes"),
-                    ContentType.Plain,
-                    CppPrinter.class.getClassLoader(),
-                    "gg.jte.generate.precompiled.proxy2cpp");
+    private final TemplateEngine templateEngine = TemplateEngine.createPrecompiled(
+        Path.of("jte-classes"),
+        ContentType.Plain,
+        CppPrinter.class.getClassLoader(),
+        "gg.jte.generate.precompiled.proxy2cpp"
+    );
 
     public CppPrinter(Path path) throws IOException, ProxyException {
         super(path);
@@ -41,64 +41,79 @@ public class CppPrinter extends Printer {
             Path headerFilename = api.headerFilePath(module);
             try (FileOutput packageSpec = new FileOutput(headerFilename)) {
                 templateEngine.render(
-                        "header.jte", Map.of("api", api, "module", module), packageSpec);
+                    "header.jte",
+                    Map.of("api", api, "module", module),
+                    packageSpec
+                );
             }
 
             Path sourceFilename = api.sourceFilePath(module);
             try (FileOutput packageSpec = new FileOutput(sourceFilename)) {
                 templateEngine.render(
-                        "source.jte", Map.of("api", api, "module", module), packageSpec);
+                    "source.jte",
+                    Map.of("api", api, "module", module),
+                    packageSpec
+                );
             }
         }
 
-        Optional<Module> arrayModule =
-                proxy.modules.stream()
-                        .filter(
-                                m ->
-                                        m.name.names.get(0).equals(Name.fromLower("gnatpolyglot"))
-                                                && m.name.getLastName()
-                                                        .equals(Name.fromLower("arrays")))
-                        .findFirst();
+        Optional<Module> arrayModule = proxy.modules
+            .stream()
+            .filter(
+                m ->
+                    m.name.names.get(0).equals(Name.fromLower("gnatpolyglot"))
+                    && m.name.getLastName().equals(Name.fromLower("arrays"))
+            )
+            .findFirst();
         if (arrayModule.isPresent()) {
             Module module = arrayModule.get();
             Path sourceFilename = api.sourceFilePath(module);
             try (FileOutput packageSpec = new FileOutput(sourceFilename)) {
                 templateEngine.render(
-                        "arrays.jte", Map.of("api", api, "module", module), packageSpec);
+                    "arrays.jte",
+                    Map.of("api", api, "module", module),
+                    packageSpec
+                );
             }
         }
 
         // Emit the proxy exception files
-        Path headerFilename =
-                outputPath.resolve("gnatpolyglot_exceptions_" + proxy.name.toLower() + ".h");
+        Path headerFilename = outputPath.resolve(
+            "gnatpolyglot_exceptions_" + proxy.name.toLower() + ".h"
+        );
         try (FileOutput packageSpec = new FileOutput(headerFilename)) {
             templateEngine.render(
-                    "exception_handler.jte",
-                    Map.of("api", api, "proxy", proxy, "isSource", false),
-                    packageSpec);
+                "exception_handler.jte",
+                Map.of("api", api, "proxy", proxy, "isSource", false),
+                packageSpec
+            );
         }
 
-        Path sourceFilename =
-                outputPath.resolve("gnatpolyglot_exceptions_" + proxy.name.toLower() + ".cpp");
+        Path sourceFilename = outputPath.resolve(
+            "gnatpolyglot_exceptions_" + proxy.name.toLower() + ".cpp"
+        );
         try (FileOutput packageSpec = new FileOutput(sourceFilename)) {
             templateEngine.render(
-                    "exception_handler.jte",
-                    Map.of("api", api, "proxy", proxy, "isSource", true),
-                    packageSpec);
+                "exception_handler.jte",
+                Map.of("api", api, "proxy", proxy, "isSource", true),
+                packageSpec
+            );
         }
 
         Path gprFilename = outputPath.resolve(proxy.name.toLower() + "_2cpp.gpr");
         try (FileOutput packageSpec = new FileOutput(gprFilename)) {
             templateEngine.render(
-                    "gpr_project.jte",
-                    Map.of(
-                            "api",
-                            api,
-                            "proxy",
-                            proxy,
-                            "runtimeLocation",
-                            outputPath.relativize(runtimeLocation).toString()),
-                    packageSpec);
+                "gpr_project.jte",
+                Map.of(
+                    "api",
+                    api,
+                    "proxy",
+                    proxy,
+                    "runtimeLocation",
+                    outputPath.relativize(runtimeLocation).toString()
+                ),
+                packageSpec
+            );
         }
     }
 }

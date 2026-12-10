@@ -136,7 +136,8 @@ public class CppAPI {
                 return "void";
             default:
                 throw new UnsupportedOperationException(
-                        nativeType.toString() + " is not handled yet");
+                    nativeType.toString() + " is not handled yet"
+                );
         }
     }
 
@@ -162,8 +163,10 @@ public class CppAPI {
         Name lastName = fqn.getLastName();
         if (context.getTypeDecl(fqn) != null) return lastName.toPascal();
         String res = toLower(lastName);
-        if (fqn.names.size() == 1 && reservedGlobalEntities.contains(lastName)
-                || CppKeyword.isKeyword(lastName)) res += "_";
+        if (
+            (fqn.names.size() == 1 && reservedGlobalEntities.contains(lastName))
+            || CppKeyword.isKeyword(lastName)
+        ) res += "_";
         return res;
     }
 
@@ -180,7 +183,8 @@ public class CppAPI {
     /** Return the path to the source file of the corresponing module. */
     public Path sourceFilePath(Module module) {
         return outputPath.resolve(
-                module.name.join(r -> r.getLastName().toLower(), "", "_", ".cpp"));
+            module.name.join(r -> r.getLastName().toLower(), "", "_", ".cpp")
+        );
     }
 
     /** Return the path to the header file of the corresponing module. */
@@ -211,15 +215,18 @@ public class CppAPI {
     public String cParameters(FunctionDecl functionDecl) {
         StringBuilder builder = new StringBuilder();
         builder.append(
-                functionDecl.type.parameters.stream()
-                        .map(p -> toCParam(p))
-                        .collect(Collectors.joining(", ")));
+            functionDecl.type.parameters
+                .stream()
+                .map(p -> toCParam(p))
+                .collect(Collectors.joining(", "))
+        );
         // SHADOW_ALLOC functions have 2 hidden raw pointer arguments:
         //  - The self argument of the class's raw pointer type.
         //  - The vtable argument of the class' vtable raw pointer type.
         if (functionDecl.role != null && functionDecl.role.kind == RoleKind.SHADOW_ALLOC) {
-            builder.append(builder.isEmpty() ? "" : ", ")
-                    .append("void *_self, void *_self_data, void *vtable");
+            builder
+                .append(builder.isEmpty() ? "" : ", ")
+                .append("void *_self, void *_self_data, void *vtable");
         }
         return builder.toString();
     }
@@ -227,14 +234,16 @@ public class CppAPI {
     public boolean isMethod(FunctionDecl functionDecl) {
         // A method can have the role ``METHOD``, ``GETTER``, ``SETTER``, ``CONSTRUCT``, or
         // ``DESTRUCT``.
-        return functionDecl.role != null
-                && functionDecl.role.kind.compareTo(RoleKind.DESTRUCT) <= 0;
+        return (
+            functionDecl.role != null && functionDecl.role.kind.compareTo(RoleKind.DESTRUCT) <= 0
+        );
     }
 
     /** Return the const keyword if the function is a const method, else return an empty string. */
     public String getConstMethod(FunctionDecl functionDecl) {
-        if (isMethod(functionDecl) && functionDecl.type.parameters.get(0).type.isConst())
-            return "const";
+        if (
+            isMethod(functionDecl) && functionDecl.type.parameters.get(0).type.isConst()
+        ) return "const";
         return "";
     }
 
@@ -242,9 +251,11 @@ public class CppAPI {
     public String cppParameters(FunctionTypeExpr functionType) {
         StringBuilder builder = new StringBuilder();
         builder.append(
-                functionType.parameters.stream()
-                        .map(p -> toCppParam(p))
-                        .collect(Collectors.joining(", ")));
+            functionType.parameters
+                .stream()
+                .map(p -> toCppParam(p))
+                .collect(Collectors.joining(", "))
+        );
         return builder.toString();
     }
 
@@ -252,16 +263,17 @@ public class CppAPI {
     public String cppParameters(FunctionDecl functionDecl) {
         StringBuilder builder = new StringBuilder();
         builder.append(
-                functionDecl.type.parameters.stream()
-                        .skip(isMethod(functionDecl) ? 1 : 0)
-                        .map(p -> toCppParam(p))
-                        .collect(Collectors.joining(", ")));
+            functionDecl.type.parameters
+                .stream()
+                .skip(isMethod(functionDecl) ? 1 : 0)
+                .map(p -> toCppParam(p))
+                .collect(Collectors.joining(", "))
+        );
         // The SHADOW_ALLOC function has one hidden argument:
         //  - The self argument of the class's raw pointer type.
         if (functionDecl.role != null && functionDecl.role.kind == RoleKind.SHADOW_ALLOC) {
             String className = functionDecl.role.type.getName().getLastName().toPascal();
             builder.append(builder.isEmpty() ? "" : ", ").append(className).append(" *_self");
-            ;
         }
         return builder.toString();
     }
@@ -276,10 +288,10 @@ public class CppAPI {
         if (type.isPointer()) {
             String name = toLower(p.name);
             return CppGenerator.makeTernary(
-                            name.concat(".get() == nullptr"),
-                            nullValue((PointerTypeExpr) type),
-                            name.concat("->data_()"))
-                    .toString();
+                name.concat(".get() == nullptr"),
+                nullValue((PointerTypeExpr) type),
+                name.concat("->data_()")
+            ).toString();
         }
         return getParamForCall(p, functionDecl);
     }
@@ -298,21 +310,25 @@ public class CppAPI {
         // If the function is attached to a type, use ``this->data`` as the first argument.
         if (funcIsMethod) {
             TypeExpr type = functionDecl.type.parameters.get(0).type;
-            if (functionDecl.role.type.isArray()
-                    && type.isReference()
-                    && type.referencedType().isPointer()) parameters.add("&this->_data");
+            if (
+                functionDecl.role.type.isArray()
+                && type.isReference()
+                && type.referencedType().isPointer()
+            ) parameters.add("&this->_data");
             else parameters.add("this->_data");
         }
 
         RoleKind roleKind = functionDecl.role != null ? functionDecl.role.kind : null;
 
-        functionDecl.type.parameters.stream()
-                .skip(funcIsMethod ? 1 : 0)
-                .map(
-                        roleKind == RoleKind.ALLOC || roleKind == RoleKind.SHADOW_ALLOC
-                                ? p -> getParamForConstructor(p, functionDecl)
-                                : p -> getParamForCall(p, functionDecl))
-                .collect(() -> parameters, ArrayList::add, ArrayList::addAll);
+        functionDecl.type.parameters
+            .stream()
+            .skip(funcIsMethod ? 1 : 0)
+            .map(
+                roleKind == RoleKind.ALLOC || roleKind == RoleKind.SHADOW_ALLOC
+                    ? p -> getParamForConstructor(p, functionDecl)
+                    : p -> getParamForCall(p, functionDecl)
+            )
+            .collect(() -> parameters, ArrayList::add, ArrayList::addAll);
         if (roleKind == RoleKind.SHADOW_ALLOC) {
             String className = functionDecl.role.type.getName().getLastName().toPascal();
             // C++ does not need additional data in the shadow object.
@@ -338,18 +354,19 @@ public class CppAPI {
         // parameter whose type is a class, a reference to a class, an enumeration, or a reference
         // to an enumeration.
         Predicate<Parameter> predicate = null;
-        predicate =
-                (p) -> {
-                    TypeExpr typeExpr = p.type.referencedType();
-                    if (typeExpr.isName()) {
-                        TypeDecl typeDecl = context.getTypeDecl(typeExpr.getName());
-                        return typeDecl instanceof EnumerationDecl
-                                || typeDecl instanceof ClassDecl
-                                || context.isStringType(typeExpr);
-                    }
-                    // Arrays and pointers are binded as classes, so it works
-                    return typeExpr.isArray() || typeExpr.isPointer();
-                };
+        predicate = p -> {
+            TypeExpr typeExpr = p.type.referencedType();
+            if (typeExpr.isName()) {
+                TypeDecl typeDecl = context.getTypeDecl(typeExpr.getName());
+                return (
+                    typeDecl instanceof EnumerationDecl
+                    || typeDecl instanceof ClassDecl
+                    || context.isStringType(typeExpr)
+                );
+            }
+            // Arrays and pointers are binded as classes, so it works
+            return typeExpr.isArray() || typeExpr.isPointer();
+        };
         if (functionDecl.type.parameters.stream().anyMatch(predicate)) {
             if (lastName.equals(Name.operatorPlus)) return "operator+";
             else if (lastName.equals(Name.operatorMinus)) return "operator-";
@@ -376,9 +393,10 @@ public class CppAPI {
 
         if (!isMethod(functionDecl)) return functionName;
         StringBuilder builder = new StringBuilder();
-        builder.append(cppTypename(functionDecl.role.type, false))
-                .append("::")
-                .append(functionName);
+        builder
+            .append(cppTypename(functionDecl.role.type, false))
+            .append("::")
+            .append(functionName);
         return builder.toString();
     }
 
@@ -400,17 +418,16 @@ public class CppAPI {
             // All the parameter types, excluding the first one, must match.
             List<Parameter> functionParams = functionDecl.type.parameters.stream().skip(1).toList();
 
-            return context.getMembers(classDecl.parent.asTypeExpr()).memberFunctions.stream()
-                    .filter(m -> isMethod(m))
-                    .anyMatch(
-                            m ->
-                                    m.name.getLastName().equals(functionDecl.name.getLastName())
-                                            && m.type.parameters.stream()
-                                                    .skip(1)
-                                                    .toList()
-                                                    .equals(functionParams)
-                                            && m.type.returnType.equals(
-                                                    functionDecl.type.returnType));
+            return context
+                .getMembers(classDecl.parent.asTypeExpr())
+                .memberFunctions.stream()
+                .filter(m -> isMethod(m))
+                .anyMatch(
+                    m ->
+                        m.name.getLastName().equals(functionDecl.name.getLastName())
+                        && m.type.parameters.stream().skip(1).toList().equals(functionParams)
+                        && m.type.returnType.equals(functionDecl.type.returnType)
+                );
         }
         return false;
     }
@@ -438,13 +455,14 @@ public class CppAPI {
     /** Create a upcalling call to the member function set in the vtable's extra data. */
     public String makeUpcall(FunctionTypeExpr functionType, String callee, boolean isDispatch) {
         return CppGenerator.makeCall(
-                        callee,
-                        functionType.parameters.stream()
-                                .skip(isDispatch ? 1 : 0)
-                                .map(p -> toLower(p.name))
-                                .map(UpcallParameterConverter::getConverterValue)
-                                .toList())
-                .toString();
+            callee,
+            functionType.parameters
+                .stream()
+                .skip(isDispatch ? 1 : 0)
+                .map(p -> toLower(p.name))
+                .map(UpcallParameterConverter::getConverterValue)
+                .toList()
+        ).toString();
     }
 
     /**
@@ -456,9 +474,12 @@ public class CppAPI {
     }
 
     public boolean returnsVoid(FunctionTypeExpr functionType) {
-        return functionType.returnType.isName()
-                && context.getTypeDecl(functionType.returnType.getName())
-                        .equals(NativeType.VOID.declaration);
+        return (
+            functionType.returnType.isName()
+            && context
+                .getTypeDecl(functionType.returnType.getName())
+                .equals(NativeType.VOID.declaration)
+        );
     }
 
     public String exceptionFullyQualifiedName(ExceptionDecl exc) {
@@ -504,19 +525,25 @@ public class CppAPI {
 
     public boolean isCopyConstructible(ClassDecl classDecl) {
         TypeExpr paramType = classDecl.name.asTypeExpr();
-        List<TypeExpr> copyParams =
-                List.of(paramType, paramType.makeReference(false), paramType.makeReference(true));
-        return getMembers(classDecl).allocFunctions.stream()
-                .filter(alloc -> alloc.type.parameters.size() == 1)
-                .map(alloc -> alloc.type.parameters.getFirst().type)
-                .anyMatch(funcParam -> copyParams.stream().anyMatch(p -> p.equals(funcParam)));
+        List<TypeExpr> copyParams = List.of(
+            paramType,
+            paramType.makeReference(false),
+            paramType.makeReference(true)
+        );
+        return getMembers(classDecl)
+            .allocFunctions.stream()
+            .filter(alloc -> alloc.type.parameters.size() == 1)
+            .map(alloc -> alloc.type.parameters.getFirst().type)
+            .anyMatch(funcParam -> copyParams.stream().anyMatch(p -> p.equals(funcParam)));
     }
 
     public String nullValue(PointerTypeExpr typeExpr) {
-        if (typeExpr.pointedType().isArray())
-            return "gnatpolyglot::ada::arrays::array_data{1, 0, nullptr}";
-        if (context.isStringType(typeExpr.pointedType()))
-            return "gnatpolyglot::ada::strings::string_data{1, 0, nullptr}";
+        if (
+            typeExpr.pointedType().isArray()
+        ) return "gnatpolyglot::ada::arrays::array_data{1, 0, nullptr}";
+        if (
+            context.isStringType(typeExpr.pointedType())
+        ) return "gnatpolyglot::ada::strings::string_data{1, 0, nullptr}";
         return "nullptr";
     }
 
@@ -529,56 +556,65 @@ public class CppAPI {
      * functionType} in {@code callbackData}
      */
     public String buildUpcallLambda(FunctionTypeExpr functionType, String callbackData) {
-        StringBuilder builder =
-                new StringBuilder("[")
-                        // The lambda holds a copy of the returned value.
-                        .append(callbackData)
-                        .append("](")
-                        .append(cppParameters(functionType))
-                        .append(") {\n");
+        StringBuilder builder = new StringBuilder("[")
+            // The lambda holds a copy of the returned value.
+            .append(callbackData)
+            .append("](")
+            .append(cppParameters(functionType))
+            .append(") {\n");
         for (var param : functionType.parameters) {
-            builder.append(verifyOwnership(param))
-                    .append(createPointerBuffer(param, null))
-                    .append("\n");
+            builder
+                .append(verifyOwnership(param))
+                .append(createPointerBuffer(param, null))
+                .append("\n");
         }
 
         // Build the C function pointer type string
-        StringBuilder cFunctionPtrType =
-                new StringBuilder(cTypename(functionType.returnType))
-                        .append("(*)(gnatpolyglot::callback_data");
+        StringBuilder cFunctionPtrType = new StringBuilder(
+            cTypename(functionType.returnType)
+        ).append("(*)(gnatpolyglot::callback_data");
         for (var param : functionType.parameters)
             cFunctionPtrType.append(", ").append(cTypename(param.type));
         cFunctionPtrType.append(")");
 
         // The callee is the returned value "addr" field cast as the C pointer function type.
-        String callee =
-                CppGenerator.makeReinterpretCast(cFunctionPtrType, callbackData + ".addr")
-                        .toString();
+        String callee = CppGenerator.makeReinterpretCast(
+            cFunctionPtrType,
+            callbackData + ".addr"
+        ).toString();
         ArrayList<String> args = new ArrayList<>();
         // The first argument is the callback data.
         args.add(callbackData);
-        args.addAll(functionType.parameters.stream().map(p -> getParamForCall(p, null)).toList());
+        args.addAll(
+            functionType.parameters
+                .stream()
+                .map(p -> getParamForCall(p, null))
+                .toList()
+        );
 
         if (returnsVoid(functionType)) {
             builder.append(CppGenerator.makeCall(callee, args)).append(";\n");
             for (var param : functionType.parameters)
                 builder.append(checkPointerValue(param)).append("\n");
-            builder.append("gnatpolyglot::exceptions::")
-                    .append(getProjectName().toLower())
-                    .append("::rethrow_if_exc();\n");
+            builder
+                .append("gnatpolyglot::exceptions::")
+                .append(getProjectName().toLower())
+                .append("::rethrow_if_exc();\n");
         } else {
             String lambdaReturnedValue = "lambda" + callbackData;
-            builder.append(cTypename(functionType.returnType))
-                    .append(" ")
-                    .append(lambdaReturnedValue)
-                    .append(" = ")
-                    .append(CppGenerator.makeCall(callee, args))
-                    .append(";\n");
+            builder
+                .append(cTypename(functionType.returnType))
+                .append(" ")
+                .append(lambdaReturnedValue)
+                .append(" = ")
+                .append(CppGenerator.makeCall(callee, args))
+                .append(";\n");
             for (var param : functionType.parameters)
                 builder.append(checkPointerValue(param)).append("\n");
-            builder.append("gnatpolyglot::exceptions::")
-                    .append(getProjectName().toLower())
-                    .append("::rethrow_if_exc();\n");
+            builder
+                .append("gnatpolyglot::exceptions::")
+                .append(getProjectName().toLower())
+                .append("::rethrow_if_exc();\n");
             // Create the return statement of the lambda
             builder.append(returnConverter.build(functionType, lambdaReturnedValue)).append(";");
         }
@@ -616,10 +652,9 @@ public class CppAPI {
         } else {
             // Objects hold non-const data: constness is enforced by the type of the pointer
             // holding the object (e.g. polyglot_ptr<const T>).
-            CharSequence objectData =
-                    isConst && !getContext().isStringOrArray(type)
-                            ? CppGenerator.makeConstCast(cTypename(type), data)
-                            : data;
+            CharSequence objectData = isConst && !getContext().isStringOrArray(type)
+                ? CppGenerator.makeConstCast(cTypename(type), data)
+                : data;
             return CppGenerator.makeNew(cppTypename(type), List.of(objectData)).toString();
         }
     }

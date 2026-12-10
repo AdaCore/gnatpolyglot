@@ -8,6 +8,7 @@ package com.adacore.gnatpolyglot;
 import com.adacore.gnatpolyglot.proxy.Name;
 
 public abstract class LanguageAPI {
+
     protected int tempVarValue = 0;
 
     /** Return a unique name in the form of `{name}_{unique_number}`. */

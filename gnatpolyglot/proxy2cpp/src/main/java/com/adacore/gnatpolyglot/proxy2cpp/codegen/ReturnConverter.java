@@ -41,22 +41,22 @@ public class ReturnConverter {
         @Override
         public String numberType(TypeExpr type) {
             return new StringBuilder("return ")
-                    .append(CppGenerator.makeStaticCast(returnTypename, returnedValue))
-                    .toString();
+                .append(CppGenerator.makeStaticCast(returnTypename, returnedValue))
+                .toString();
         }
 
         @Override
         public String arrayType(TypeExpr type) {
             return new StringBuilder("return ")
-                    .append(CppGenerator.makeCall(returnTypename, List.of(returnedValue)))
-                    .toString();
+                .append(CppGenerator.makeCall(returnTypename, List.of(returnedValue)))
+                .toString();
         }
 
         @Override
         public String classType(TypeExpr type) {
             return new StringBuilder("return ")
-                    .append(CppGenerator.makeCall(returnTypename, List.of(returnedValue)))
-                    .toString();
+                .append(CppGenerator.makeCall(returnTypename, List.of(returnedValue)))
+                .toString();
         }
 
         @Override
@@ -65,21 +65,28 @@ public class ReturnConverter {
             // pointers, we must access the `data` field of the struct.
             TypeExpr pointedType = type.pointedType();
             String arrayDataAccess = getContext().isStringOrArray(pointedType) ? ".data" : "";
-            CharSequence objectConstruction =
-                    api.instantiateObject(pointedType, returnedValue, type.isConst());
+            CharSequence objectConstruction = api.instantiateObject(
+                pointedType,
+                returnedValue,
+                type.isConst()
+            );
             return new StringBuilder("return ")
-                    .append(
-                            CppGenerator.makeCall(
-                                    returnTypename,
-                                    List.of(
-                                            CppGenerator.makeTernary(
-                                                    new StringBuilder(returnedValue)
-                                                            .append(arrayDataAccess)
-                                                            .append(" == nullptr"),
-                                                    "nullptr",
-                                                    objectConstruction),
-                                            api.cppOwner(returnOwner))))
-                    .toString();
+                .append(
+                    CppGenerator.makeCall(
+                        returnTypename,
+                        List.of(
+                            CppGenerator.makeTernary(
+                                new StringBuilder(returnedValue)
+                                    .append(arrayDataAccess)
+                                    .append(" == nullptr"),
+                                "nullptr",
+                                objectConstruction
+                            ),
+                            api.cppOwner(returnOwner)
+                        )
+                    )
+                )
+                .toString();
         }
 
         @Override
@@ -90,7 +97,6 @@ public class ReturnConverter {
         @Override
         public String refType(TypeExpr refType) {
             return new CppTypeWorker.SubreferenceTypeWorker<String>() {
-
                 @Override
                 public ProxyContext getContext() {
                     return api.getContext();
@@ -99,61 +105,68 @@ public class ReturnConverter {
                 @Override
                 public String numberType(TypeExpr type) {
                     return new StringBuilder("return *")
-                            .append(
-                                    CppGenerator.makeStaticCast(
-                                            new StringBuilder(refType.isConst() ? "const " : "")
-                                                    .append(api.cppTypename(type))
-                                                    .append("*"),
-                                            returnedValue))
-                            .toString();
+                        .append(
+                            CppGenerator.makeStaticCast(
+                                new StringBuilder(refType.isConst() ? "const " : "")
+                                    .append(api.cppTypename(type))
+                                    .append("*"),
+                                returnedValue
+                            )
+                        )
+                        .toString();
                 }
 
                 @Override
                 public String enumType(TypeExpr type) {
                     return new StringBuilder("return *")
-                            .append(
-                                    CppGenerator.makeReinterpretCast(
-                                            new StringBuilder(refType.isConst() ? "const " : "")
-                                                    .append(api.cppTypename(type))
-                                                    .append("*"),
-                                            returnedValue))
-                            .toString();
+                        .append(
+                            CppGenerator.makeReinterpretCast(
+                                new StringBuilder(refType.isConst() ? "const " : "")
+                                    .append(api.cppTypename(type))
+                                    .append("*"),
+                                returnedValue
+                            )
+                        )
+                        .toString();
                 }
 
                 @Override
                 public String arrayType(TypeExpr type) {
                     return new StringBuilder("return ")
-                            .append(CppGenerator.makeView(api.cppTypename(type), returnedValue))
-                            .toString();
+                        .append(CppGenerator.makeView(api.cppTypename(type), returnedValue))
+                        .toString();
                 }
 
                 @Override
                 public String classType(TypeExpr type) {
                     return new StringBuilder("return ")
-                            .append(CppGenerator.makeView(api.cppTypename(type), returnedValue))
-                            .toString();
+                        .append(CppGenerator.makeView(api.cppTypename(type), returnedValue))
+                        .toString();
                 }
 
                 @Override
                 public String pointerType(TypeExpr type) {
                     throw new UnsupportedOperationException(
-                            "References to pointers are not supported");
+                        "References to pointers are not supported"
+                    );
                 }
 
                 @Override
                 public String functionType(TypeExpr type) {
                     throw new UnsupportedOperationException(
-                            "References to functions are not supported");
+                        "References to functions are not supported"
+                    );
                 }
-            }.apply(refType.referencedType());
+            }
+                .apply(refType.referencedType());
         }
 
         @Override
         public String functionType(TypeExpr type) {
             FunctionTypeExpr functionType = (FunctionTypeExpr) type;
             return new StringBuilder("return ")
-                    .append(api.buildUpcallLambda(functionType, returnedValue))
-                    .toString();
+                .append(api.buildUpcallLambda(functionType, returnedValue))
+                .toString();
         }
     }
 

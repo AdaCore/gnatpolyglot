@@ -68,10 +68,10 @@ public class TypenameGenerator {
         @Override
         public String arrayType(TypeExpr type) {
             return new StringBuilder(prefix)
-                    .append("gnatpolyglot::ada::arrays::polyglot_array<")
-                    .append(cppTypename(type.elementType(), true))
-                    .append(">")
-                    .toString();
+                .append("gnatpolyglot::ada::arrays::polyglot_array<")
+                .append(cppTypename(type.elementType(), true))
+                .append(">")
+                .toString();
         }
 
         @Override
@@ -81,12 +81,11 @@ public class TypenameGenerator {
 
         @Override
         public String pointerType(TypeExpr type) {
-            StringBuilder builder =
-                    new StringBuilder(prefix)
-                            .append("gnatpolyglot::polyglot_ptr<")
-                            .append(constness(type))
-                            .append(cppTypename(type.pointedType(), true))
-                            .append(">");
+            StringBuilder builder = new StringBuilder(prefix)
+                .append("gnatpolyglot::polyglot_ptr<")
+                .append(constness(type))
+                .append(cppTypename(type.pointedType(), true))
+                .append(">");
             return builder.toString();
         }
 
@@ -97,24 +96,24 @@ public class TypenameGenerator {
 
         @Override
         public String refType(TypeExpr type) {
-            StringBuilder builder =
-                    new StringBuilder(constness(type))
-                            .append(cppTypename(type.referencedType(), true))
-                            .append(" &");
+            StringBuilder builder = new StringBuilder(constness(type))
+                .append(cppTypename(type.referencedType(), true))
+                .append(" &");
             return builder.toString();
         }
 
         @Override
         public String functionType(TypeExpr type) {
             FunctionTypeExpr functionType = (FunctionTypeExpr) type;
-            StringBuilder builder =
-                    new StringBuilder("std::function<")
-                            .append(api.cppReturnTypename(functionType.returnType))
-                            .append("(");
+            StringBuilder builder = new StringBuilder("std::function<")
+                .append(api.cppReturnTypename(functionType.returnType))
+                .append("(");
             builder.append(
-                    functionType.parameters.stream()
-                            .map(p -> api.cppTypename(p.type))
-                            .collect(Collectors.joining(", ")));
+                functionType.parameters
+                    .stream()
+                    .map(p -> api.cppTypename(p.type))
+                    .collect(Collectors.joining(", "))
+            );
             return builder.append(")>").toString();
         }
     }
@@ -175,8 +174,9 @@ public class TypenameGenerator {
         @Override
         public String pointerType(TypeExpr type) {
             StringBuilder builder = new StringBuilder(constness(type));
-            if (getContext().isStringOrArray(type.pointedType()))
-                builder.append(cTypename(type.pointedType()));
+            if (getContext().isStringOrArray(type.pointedType())) builder.append(
+                cTypename(type.pointedType())
+            );
             else builder.append("gnatpolyglot::data*");
             return builder.toString();
         }
@@ -189,7 +189,6 @@ public class TypenameGenerator {
         @Override
         public String refType(TypeExpr refType) {
             return new TypeWorker.SubreferenceTypeWorker<String>() {
-
                 @Override
                 public ProxyContext getContext() {
                     return api.getContext();
@@ -198,35 +197,36 @@ public class TypenameGenerator {
                 @Override
                 public String numberType(TypeExpr type) {
                     return new StringBuilder(constness(refType))
-                            .append(cTypename(type))
-                            .append("*")
-                            .toString();
+                        .append(cTypename(type))
+                        .append("*")
+                        .toString();
                 }
 
                 @Override
                 public String charType(TypeExpr type) {
                     return new StringBuilder(constness(refType))
-                            .append(cTypename(type))
-                            .append("*")
-                            .toString();
+                        .append(cTypename(type))
+                        .append("*")
+                        .toString();
                 }
 
                 @Override
                 public String boolType(TypeExpr type) {
                     return new StringBuilder(constness(refType))
-                            .append(cTypename(type))
-                            .append("*")
-                            .toString();
+                        .append(cTypename(type))
+                        .append("*")
+                        .toString();
                 }
 
                 @Override
                 public String enumType(TypeExpr type) {
-                    EnumerationDecl enumDecl =
-                            (EnumerationDecl) getContext().getTypeDecl(type.getName());
+                    EnumerationDecl enumDecl = (EnumerationDecl) getContext().getTypeDecl(
+                        type.getName()
+                    );
                     return new StringBuilder(constness(refType))
-                            .append(api.getEnumSizeType(enumDecl))
-                            .append("*")
-                            .toString();
+                        .append(api.getEnumSizeType(enumDecl))
+                        .append("*")
+                        .toString();
                 }
 
                 @Override
@@ -247,8 +247,9 @@ public class TypenameGenerator {
                 @Override
                 public String pointerType(TypeExpr type) {
                     if (refType.isConst()) return cTypename(type);
-                    else if (getContext().isStringOrArray(type.pointedType()))
-                        return constness(refType).concat("void *");
+                    else if (getContext().isStringOrArray(type.pointedType())) return constness(
+                        refType
+                    ).concat("void *");
                     // Keep the constness of the pointed data in the referenced pointer
                     else return constness(type).concat("gnatpolyglot::data **");
                 }
@@ -257,7 +258,8 @@ public class TypenameGenerator {
                 public String functionType(TypeExpr type) {
                     return cTypename(type) + "*";
                 }
-            }.apply(refType.referencedType());
+            }
+                .apply(refType.referencedType());
         }
 
         @Override
@@ -286,13 +288,14 @@ public class TypenameGenerator {
                 // pointer when destroyed.
                 if (!getContext().isNativeScalar(type.referencedType())) {
                     return new StringBuilder(type.isConst() ? "const " : "")
-                            .append(cppTypename(type.referencedType(), true))
-                            .append("::view")
-                            .toString();
+                        .append(cppTypename(type.referencedType(), true))
+                        .append("::view")
+                        .toString();
                 }
                 return cppTypename(type, true);
             }
-        }.apply(type);
+        }
+            .apply(type);
     }
 
     public String cTypename(TypeExpr type) {
