@@ -6,6 +6,7 @@ from pathlib import Path
 run_scanner("ada", "test.gpr", "proxy")
 run_printer("java", os.path.join("proxy", "proxy.json"), "2java")
 
+
 def get_docstrings(filename: Path):
     print(f"{'=' * len(filename.as_posix())}=")
     print(f"{filename.as_posix()}:")

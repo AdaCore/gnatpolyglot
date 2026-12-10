@@ -51,13 +51,9 @@ class JunitDriver(ClassicTestDriver):
         ]
 
         if self.env.options.maven_local_repo is not None:
-            argv.append(
-                "-Dmaven.repo.local=" + self.env.options.maven_local_repo
-            )
+            argv.append("-Dmaven.repo.local=" + self.env.options.maven_local_repo)
         if self.env.options.lal_version is not None:
-            argv.append(
-                "-Dconfig.libadalang.version=" + self.env.options.lal_version
-            )
+            argv.append("-Dconfig.libadalang.version=" + self.env.options.lal_version)
 
         # Run the Junit testsuites
         self.shell(argv)

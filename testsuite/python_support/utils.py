@@ -18,11 +18,12 @@ POLYGLOT_EXEC = "gnatpolyglot.py"
 if NATIVE_RUN:
     POLYGLOT_EXEC = "gnatpolyglot"
 
+
 def run(
     argv: list[str],
     env: dict[str, str] | None = None,
     pipe: bool = False,
-    expect_returncode: int = 0
+    expect_returncode: int = 0,
 ) -> str | None:
     p = subprocess.run(
         argv,
@@ -39,7 +40,9 @@ def run(
     if p.returncode != expect_returncode:
         raise RuntimeError(
             f"Expected return code {expect_returncode} but got {p.returncode}"
-            + f": {out}" if pipe else ""
+            + f": {out}"
+            if pipe
+            else ""
         )
     return out
 
@@ -56,15 +59,12 @@ def run_java(main_class: str, class_path: str, argv: list[str]) -> None:
 
 
 def run_polyglot(
-    subcommand: str,
-    argv: list[str],
-    pipe: bool = False,
-    expect_returncode: int = 0
+    subcommand: str, argv: list[str], pipe: bool = False, expect_returncode: int = 0
 ):
     return run(
         [POLYGLOT_EXEC, subcommand, *argv],
         pipe=pipe,
-        expect_returncode=expect_returncode
+        expect_returncode=expect_returncode,
     )
 
 
@@ -72,11 +72,7 @@ def run_proxy_validator(proxy_location: str, expect_returncode: int = 0) -> None
     """
     Run the proxy validator on the given proxy json file.
     """
-    run_polyglot(
-        "validator",
-        [proxy_location],
-        expect_returncode=expect_returncode
-    )
+    run_polyglot("validator", [proxy_location], expect_returncode=expect_returncode)
 
 
 class ScannerConfig:
@@ -127,7 +123,7 @@ def run_scanner(
     input_lang: str,
     project_file: str,
     output_path: str,
-    extra_args: list[str] | None = None
+    extra_args: list[str] | None = None,
 ) -> None:
     """
     Run a scanner on ``project_file`` and generate the proxy at
@@ -136,10 +132,7 @@ def run_scanner(
     if extra_args is None:
         extra_args = []
     if input_lang == "ada":
-        run_polyglot(
-            "ada2proxy",
-            ["-P", project_file, "-o", output_path, *extra_args]
-        )
+        run_polyglot("ada2proxy", ["-P", project_file, "-o", output_path, *extra_args])
     else:
         raise Exception(f"Unknown language: {input_lang}")
 
@@ -147,10 +140,10 @@ def run_scanner(
 @dataclass
 class CompilationResult:
     lang: str
-    exec_cmd : list[str] | None = None
-    exec_env : dict[str, str] | None = None
-    library_path : str | None = None
-    library_name : str | None = None
+    exec_cmd: list[str] | None = None
+    exec_env: dict[str, str] | None = None
+    library_path: str | None = None
+    library_name: str | None = None
 
 
 def print_rust_compile_errors(crate: Path, source: Path, output: str) -> None:
@@ -166,16 +159,22 @@ def print_rust_compile_errors(crate: Path, source: Path, output: str) -> None:
             event = json.loads(line)
         except json.JSONDecodeError:
             continue
-        if event["reason"] != "compiler-message" or event["message"]["level"] != "error":
+        if (
+            event["reason"] != "compiler-message"
+            or event["message"]["level"] != "error"
+        ):
             continue
         has_errors = True
         error = event["message"]
         origins = []
         for span in error["spans"]:
             if span["is_primary"]:
-                origin = (Path(event["manifest_path"]).parent / span["file_name"]).resolve()
+                origin = (
+                    Path(event["manifest_path"]).parent / span["file_name"]
+                ).resolve()
                 origins.append(
-                    source.as_posix() if origin == compiled_source
+                    source.as_posix()
+                    if origin == compiled_source
                     else Path(os.path.relpath(origin)).as_posix()
                 )
         location = ", ".join(dict.fromkeys(origins)) or "<unknown>"
@@ -207,7 +206,14 @@ def compile_main(
     if output_lang not in compilers:
         raise Exception(f"Unknown language: {output_lang}")
     return compilers[output_lang](
-        test_file, output_proxy, input_proxy, input_lib, cflags, ldflags, deps, expect_failure
+        test_file,
+        output_proxy,
+        input_proxy,
+        input_lib,
+        cflags,
+        ldflags,
+        deps,
+        expect_failure,
     )
 
 
@@ -240,11 +246,17 @@ def compile_rust_main(
             env["POLYGLOT_PROXY_LIB_NAME"] = dep.library_name
 
     argv = [
-        "cargo", "build", "--quiet", "--message-format=json", "--manifest-path",
+        "cargo",
+        "build",
+        "--quiet",
+        "--message-format=json",
+        "--manifest-path",
         os.path.realpath(os.path.join(test_bin_dir, "Cargo.toml")),
     ]
     output = run(
-        argv, env=env, pipe=True,
+        argv,
+        env=env,
+        pipe=True,
         expect_returncode=101 if expect_failure else 0,
     )
     if expect_failure:
@@ -284,7 +296,7 @@ def compile_cpp_main(
     LD_FLAGS = [
         f"-L{os.path.join(input_proxy, 'lib_agg', 'static', 'dev')}",
         f"-l{input_lib}_proxy_agg",
-        *(ldflags if ldflags else [])
+        *(ldflags if ldflags else []),
     ]
     if os.name != "nt":
         LD_FLAGS.extend(["-ldl", "-lpthread"])
@@ -302,9 +314,7 @@ def compile_cpp_main(
     ]
     run(argv)
     return CompilationResult(
-        lang="ada",
-        exec_cmd=[os.path.realpath("main")],
-        exec_env={}
+        lang="ada", exec_cmd=[os.path.realpath("main")], exec_env={}
     )
 
 
@@ -320,21 +330,19 @@ def compile_java_main(
 ) -> CompilationResult:
     if expect_failure:
         raise NotImplementedError("compile_fail checks are not implemented for java")
-    class_path = os.pathsep.join([
-        str(list(Path(os.path.join(output_proxy, "target")).glob("*.jar"))[0]),
-        *[
-            str(p)
-            for p in list(
-                Path(os.path.join(output_proxy, "target", "lib")).glob("*.jar")
-            )
-        ],
-    ])
+    class_path = os.pathsep.join(
+        [
+            str(list(Path(os.path.join(output_proxy, "target")).glob("*.jar"))[0]),
+            *[
+                str(p)
+                for p in list(
+                    Path(os.path.join(output_proxy, "target", "lib")).glob("*.jar")
+                )
+            ],
+        ]
+    )
 
-    argv = [
-        "javac",
-        f"--class-path={class_path}",
-        test_file
-    ]
+    argv = ["javac", f"--class-path={class_path}", test_file]
     run(argv)
     exec_env = {}
     lib_path_var = "LD_LIBRARY_PATH" if os.name != "nt" else "PATH"
@@ -349,9 +357,9 @@ def compile_java_main(
             "--enable-native-access=ALL-UNNAMED",
             "-ea",
             f"--class-path={class_path}{os.pathsep}.",
-            test_file.replace(".java", "")
+            test_file.replace(".java", ""),
         ],
-        exec_env=exec_env
+        exec_env=exec_env,
     )
 
 
@@ -359,7 +367,7 @@ def compile_lib(
     input_lang: str,
     lib_location: str,
     extra_args: list[str] | None = None,
-    deps : list[CompilationResult] = [],
+    deps: list[CompilationResult] = [],
     binder_args: list[str] | None = None,
 ) -> list[CompilationResult]:
     """
@@ -370,52 +378,64 @@ def compile_lib(
     if input_lang == "ada":
         if os.path.isdir(lib_location):
             lib_location = str(list(Path(lib_location).glob("*.gpr"))[0])
-        run([
-            "gprbuild",
-            lib_location,
-            "-q",
-            "-ggdb",
-            "-gnatwI",
-            "--gpr=2",
-            *extra_args,
-            *(["-bargs", *binder_args] if binder_args else []),
-        ])
-        inspect = json.loads(run(
+        run(
             [
-                "gprinspect",
+                "gprbuild",
                 lib_location,
-                "--display=json-compact",
-                *[arg for arg in extra_args if not arg.startswith("-gnat")],
-            ],
-            pipe=True
-        ))
+                "-q",
+                "-ggdb",
+                "-gnatwI",
+                "--gpr=2",
+                *extra_args,
+                *(["-bargs", *binder_args] if binder_args else []),
+            ]
+        )
+        inspect = json.loads(
+            run(
+                [
+                    "gprinspect",
+                    lib_location,
+                    "--display=json-compact",
+                    *[arg for arg in extra_args if not arg.startswith("-gnat")],
+                ],
+                pipe=True,
+            )
+        )
         return [
             CompilationResult(
                 lang="ada",
-                library_name=inspect.get("projects")[0].get("project").get("library-name"),
-                library_path=inspect.get("projects")[0].get("project").get("library-directory")
+                library_name=inspect.get("projects")[0]
+                .get("project")
+                .get("library-name"),
+                library_path=inspect.get("projects")[0]
+                .get("project")
+                .get("library-directory"),
             )
         ]
     elif input_lang == "java":
         # Compile the Java bindings
         env = dict(os.environ)
         env["MAVEN_OPTS"] = "--enable-native-access=ALL-UNNAMED"
-        run([env["MAVEN_EXEC"], "package", "-f", lib_location, "-q"], env=env, pipe=True)
+        run(
+            [env["MAVEN_EXEC"], "package", "-f", lib_location, "-q"], env=env, pipe=True
+        )
 
         # Compile the JNI layer
         gpr_file = str(list(Path(lib_location).glob("*.gpr"))[0])
         jni_args = ["-XOS=windows" if os.name == "nt" else "-XOS=unix"]
         for dep in deps:
-            jni_args.extend([
-                f"-XPROXY_LIB_LOCATION={dep.library_path}",
-                f"-XPROXY_LIB={dep.library_name}",
-            ])
+            jni_args.extend(
+                [
+                    f"-XPROXY_LIB_LOCATION={dep.library_path}",
+                    f"-XPROXY_LIB={dep.library_name}",
+                ]
+            )
         return [
             *compile_lib("c", gpr_file, jni_args),
             CompilationResult(
                 lang="java",
-                library_path=os.path.join(lib_location, "target", "classes")
-            )
+                library_path=os.path.join(lib_location, "target", "classes"),
+            ),
         ]
     elif input_lang == "rust":
         env = dict(os.environ)
@@ -424,7 +444,13 @@ def compile_lib(
                 env["POLYGLOT_PROXY_LIB_DIR"] = dep.library_path
                 env["POLYGLOT_PROXY_LIB_NAME"] = dep.library_name
         run(
-            ["cargo", "build", "--quiet", "--manifest-path", os.path.join(lib_location, "Cargo.toml")],
+            [
+                "cargo",
+                "build",
+                "--quiet",
+                "--manifest-path",
+                os.path.join(lib_location, "Cargo.toml"),
+            ],
             env=env,
             pipe=True,
         )
@@ -437,48 +463,58 @@ def compile_lib(
     elif input_lang in ("c", "c++"):
         if os.path.isdir(lib_location):
             lib_location = str(list(Path(lib_location).glob("*.gpr"))[0])
-        run([
-            "gprbuild",
-            lib_location,
-            "-q",
-            "-ggdb",
-            "-gnatwI",
-            "--gpr=2",
-            *extra_args,
-        ])
-        inspect = json.loads(run(
+        run(
             [
-                "gprinspect",
+                "gprbuild",
                 lib_location,
-                "--display=json-compact",
-                "-r",
+                "-q",
+                "-ggdb",
+                "-gnatwI",
+                "--gpr=2",
                 *extra_args,
-            ],
-            pipe=True
-        ))
+            ]
+        )
+        inspect = json.loads(
+            run(
+                [
+                    "gprinspect",
+                    lib_location,
+                    "--display=json-compact",
+                    "-r",
+                    *extra_args,
+                ],
+                pipe=True,
+            )
+        )
         install_path = os.path.abspath("install")
-        run([
-            "gprinstall",
-            lib_location,
-            f"--prefix={install_path}",
-            "-q",
-            "-r",
-            "-p",
-            "--gpr=2",
-            *extra_args,
-        ])
+        run(
+            [
+                "gprinstall",
+                lib_location,
+                f"--prefix={install_path}",
+                "-q",
+                "-r",
+                "-p",
+                "--gpr=2",
+                *extra_args,
+            ]
+        )
         return [
             CompilationResult(
                 lang="ada",
-                library_name=inspect.get("projects")[0].get("project").get("library-name"),
-                library_path=os.path.join(install_path, "bin" if os.name == "nt" else "lib")
+                library_name=inspect.get("projects")[0]
+                .get("project")
+                .get("library-name"),
+                library_path=os.path.join(
+                    install_path, "bin" if os.name == "nt" else "lib"
+                ),
             )
         ]
     else:
         raise Exception(f"Unknown language: {input_lang}")
 
 
-class PrinterConfig():
+class PrinterConfig:
 
     def __init__(self, path) -> None:
         with open(os.path.join(path, "test.yaml")) as f:
@@ -555,7 +591,7 @@ def valgrind_cmd(output_lang: str, argv: list[str]):
             "--track-origins=yes",
             "--error-exitcode=2",
             f"--suppressions={suppression_file}",
-            *argv
+            *argv,
         ]
     return argv
 
@@ -575,8 +611,8 @@ def list_generated_sources(proxy_dir: Path | str) -> list[str]:
 def run_setup(
     prefix: str = "runtimes",
     check_only=False,
-    from_lang:str = "",
-    to_lang:str = "",
+    from_lang: str = "",
+    to_lang: str = "",
     expect_returncode: int = 0,
 ):
     argv = [f"--prefix={prefix}"]
@@ -586,11 +622,6 @@ def run_setup(
         argv.append(f"--to-lang={to_lang}")
     if check_only:
         argv.append("--check-only")
-    out = run_polyglot(
-        "setup",
-        argv,
-        pipe=True,
-        expect_returncode=expect_returncode
-    )
+    out = run_polyglot("setup", argv, pipe=True, expect_returncode=expect_returncode)
     if check_only and len(out) > 0:
         print(out.replace("\\", "/"), end="")

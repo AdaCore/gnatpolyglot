@@ -11,4 +11,3 @@ run_scanner("ada", "test.gpr", "2proxy")
 run_printer("c++", P("2proxy", "proxy.json"), "2cpp")
 run(["gprbuild2", "main.gpr", "-q"])
 run([P("bin", "main")])
-

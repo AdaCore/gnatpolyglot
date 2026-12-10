@@ -17,7 +17,9 @@ extensions = [
 templates_path = ["_templates"]
 
 # The suffix of source filenames.
-source_suffix = {".rst" : "restructuredtext",}
+source_suffix = {
+    ".rst": "restructuredtext",
+}
 
 # The master toctree document.
 master_doc = "index"
@@ -26,6 +28,7 @@ master_doc = "index"
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
 project = "GNATpolyglot"
+
 
 def get_version():
     version_file = Path(__file__).parents[1] / "VERSION"
@@ -36,11 +39,14 @@ def get_version():
     # If there is no VERSION file, get the current date
     return time.strftime("%Y%m%d")
 
+
 version = get_version()
 release = version
 
+
 def get_copyright():
     return f"2023-{time.strftime('%Y')}, AdaCore"
+
 
 copyright = get_copyright()
 

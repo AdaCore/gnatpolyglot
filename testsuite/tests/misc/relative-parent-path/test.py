@@ -29,8 +29,5 @@ assert os.path.isdir(proxy_dir)
 for lang in ["cpp", "java", "rust"]:
     subcommand = f"proxy2{lang}"
     out_dir = os.path.join("..", f"out_{lang}")  # important: involve a ".."
-    run_polyglot(
-        subcommand,
-        [proxy_file, "-o", out_dir]
-    )
+    run_polyglot(subcommand, [proxy_file, "-o", out_dir])
     assert os.path.isdir(out_dir)

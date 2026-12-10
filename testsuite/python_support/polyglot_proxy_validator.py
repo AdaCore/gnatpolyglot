@@ -8,9 +8,6 @@ print("Running validator test.")
 
 expect_returncode = int(sys.argv[1])
 
-run_proxy_validator(
-    os.path.join("proxy.json"),
-    expect_returncode=expect_returncode
-)
+run_proxy_validator(os.path.join("proxy.json"), expect_returncode=expect_returncode)
 
 print("Done.")

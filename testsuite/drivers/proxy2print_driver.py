@@ -7,6 +7,7 @@ from drivers.python_driver import PythonDriver
 
 from e3.fs import sync_tree
 
+
 class Proxy2Print(PythonDriver):
     """
     Driver to test scanners.
@@ -26,14 +27,12 @@ class Proxy2Print(PythonDriver):
         super().set_up()
 
         if self.test_env.get("output_lang") in self.env.unsupported_languages:
-            raise TestSkip(self.test_env.get("output_lang")
-                           + " is not supported on this platform",)
+            raise TestSkip(
+                self.test_env.get("output_lang") + " is not supported on this platform",
+            )
 
         input_proxy_path = self.test_dir(self.test_env["input_proxy"])
-        sync_tree(
-            input_proxy_path,
-            self.working_dir("input_proxy")
-        )
+        sync_tree(input_proxy_path, self.working_dir("input_proxy"))
 
         # Sync the input proxy's if necessary
         with open(os.path.join(input_proxy_path, "test.yaml")) as input_proxy_yaml:
