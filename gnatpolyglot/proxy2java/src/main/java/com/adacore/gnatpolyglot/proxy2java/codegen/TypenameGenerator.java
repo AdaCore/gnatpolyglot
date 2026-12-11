@@ -98,22 +98,26 @@ public class TypenameGenerator {
         public String enumType(TypeExpr type) {
             FullyQualifiedName name = type.getName();
             return new StringBuilder(api.basePackage())
-                    .append(
-                            name.getParentFullyQualifiedName()
-                                    .join(n -> n.getLastName().toLower(), ".", ".", "."))
-                    .append(name.getLastName().toPascal())
-                    .toString();
+                .append(
+                    name
+                        .getParentFullyQualifiedName()
+                        .join(n -> n.getLastName().toLower(), ".", ".", ".")
+                )
+                .append(name.getLastName().toPascal())
+                .toString();
         }
 
         @Override
         public String classType(TypeExpr type) {
             FullyQualifiedName name = type.getName();
             return new StringBuilder(api.basePackage())
-                    .append(
-                            name.getParentFullyQualifiedName()
-                                    .join(n -> n.getLastName().toLower(), ".", ".", "."))
-                    .append(name.getLastName().toPascal())
-                    .toString();
+                .append(
+                    name
+                        .getParentFullyQualifiedName()
+                        .join(n -> n.getLastName().toLower(), ".", ".", ".")
+                )
+                .append(name.getLastName().toPascal())
+                .toString();
         }
 
         @Override
@@ -125,7 +129,6 @@ public class TypenameGenerator {
         @Override
         public String refType(TypeExpr type) {
             return new JavaTypeWorker.JavaSubreferenceTypeWorker<String>() {
-
                 @Override
                 public ProxyContext getContext() {
                     return api.getContext();
@@ -133,8 +136,10 @@ public class TypenameGenerator {
 
                 private String getNativeRefTypename(TypeExpr typeExpr) {
                     TypeDecl decl = getContext().getTypeDecl(typeExpr.getName());
-                    return "com.adacore.gnatpolyglot.runtime."
-                            + nativeReferenceTypename(NativeTypeDecl.class.cast(decl).nativeType);
+                    return (
+                        "com.adacore.gnatpolyglot.runtime."
+                        + nativeReferenceTypename(NativeTypeDecl.class.cast(decl).nativeType)
+                    );
                 }
 
                 @Override
@@ -181,7 +186,8 @@ public class TypenameGenerator {
                 public String functionType(TypeExpr type) {
                     return javaTypename(type).concat(".Ref");
                 }
-            }.apply(type.referencedType());
+            }
+                .apply(type.referencedType());
         }
 
         @Override
@@ -189,8 +195,10 @@ public class TypenameGenerator {
             TypeExpr elementType = type.elementType();
             if (getContext().isNativeScalar(elementType)) {
                 TypeDecl decl = getContext().getTypeDecl(type.getName());
-                return "com.adacore.gnatpolyglot.runtime.ada2java."
-                        + nativeArrayTypename(NativeTypeDecl.class.cast(decl).nativeType);
+                return (
+                    "com.adacore.gnatpolyglot.runtime.ada2java."
+                    + nativeArrayTypename(NativeTypeDecl.class.cast(decl).nativeType)
+                );
             }
             String javaTypename = javaTypename(elementType);
             if (type.elementType().isPointer()) return javaTypename.concat(".PtrArray");
@@ -209,9 +217,11 @@ public class TypenameGenerator {
 
         @Override
         public String functionType(TypeExpr type) {
-            return api.basePackage()
-                    + ".Callbacks."
-                    + api.getJavaCallbackTypename((FunctionTypeExpr) type);
+            return (
+                api.basePackage()
+                + ".Callbacks."
+                + api.getJavaCallbackTypename((FunctionTypeExpr) type)
+            );
         }
     }
 
@@ -245,8 +255,9 @@ public class TypenameGenerator {
 
         @Override
         public String pointerType(TypeExpr type) {
-            if (getContext().isStringOrArray(type.pointedType()))
-                return arrayType(type.pointedType());
+            if (getContext().isStringOrArray(type.pointedType())) return arrayType(
+                type.pointedType()
+            );
             return api.javaPrimitiveTypename(NativeType.UINT64);
         }
 
@@ -258,7 +269,6 @@ public class TypenameGenerator {
         @Override
         public String refType(TypeExpr refType) {
             return new JavaTypeWorker.JavaSubreferenceTypeWorker<String>() {
-
                 @Override
                 public ProxyContext getContext() {
                     return api.getContext();
@@ -303,7 +313,8 @@ public class TypenameGenerator {
                 public String functionType(TypeExpr type) {
                     return javaTypename(refType);
                 }
-            }.apply(refType.referencedType());
+            }
+                .apply(refType.referencedType());
         }
 
         @Override
@@ -358,8 +369,9 @@ public class TypenameGenerator {
 
         @Override
         public String pointerType(TypeExpr type) {
-            if (getContext().isStringOrArray(type.pointedType()))
-                return arrayType(type.pointedType());
+            if (getContext().isStringOrArray(type.pointedType())) return arrayType(
+                type.pointedType()
+            );
             return "jlong";
         }
 
@@ -371,7 +383,6 @@ public class TypenameGenerator {
         @Override
         public String refType(TypeExpr type) {
             return new JavaTypeWorker.JavaSubreferenceTypeWorker<String>() {
-
                 @Override
                 public ProxyContext getContext() {
                     return api.getContext();
@@ -416,7 +427,8 @@ public class TypenameGenerator {
                 public String functionType(TypeExpr type) {
                     return "jobject";
                 }
-            }.apply(type.referencedType());
+            }
+                .apply(type.referencedType());
         }
 
         @Override
@@ -476,8 +488,9 @@ public class TypenameGenerator {
 
         @Override
         public String pointerType(TypeExpr type) {
-            if (getContext().isStringOrArray(type.pointedType()))
-                return arrayType(type.pointedType());
+            if (getContext().isStringOrArray(type.pointedType())) return arrayType(
+                type.pointedType()
+            );
             return "void *";
         }
 
@@ -489,7 +502,6 @@ public class TypenameGenerator {
         @Override
         public String refType(TypeExpr type) {
             return new JavaTypeWorker.JavaSubreferenceTypeWorker<String>() {
-
                 @Override
                 public ProxyContext getContext() {
                     return api.getContext();
@@ -534,7 +546,8 @@ public class TypenameGenerator {
                 public String functionType(TypeExpr type) {
                     return "struct callback_data *";
                 }
-            }.apply(type.referencedType());
+            }
+                .apply(type.referencedType());
         }
 
         @Override

@@ -1,4 +1,4 @@
-from utils import run_polyglot, list_generated_sources
+from utils import run_polyglot
 
 
 # Check that running polyglot with a project that does not exist raises a

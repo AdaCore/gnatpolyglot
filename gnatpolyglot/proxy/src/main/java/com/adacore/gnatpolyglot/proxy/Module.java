@@ -11,6 +11,7 @@ import java.util.List;
 
 /** Represent modules in the Proxy IR */
 public class Module implements ProxyObject {
+
     /** Name of the module. */
     @JsonProperty("name")
     public final FullyQualifiedName name;
@@ -21,8 +22,9 @@ public class Module implements ProxyObject {
 
     @JsonCreator
     public Module(
-            @JsonProperty(value = "name", required = true) FullyQualifiedName name,
-            @JsonProperty(value = "declarations", required = true) List<Declaration> declarations) {
+        @JsonProperty(value = "name", required = true) FullyQualifiedName name,
+        @JsonProperty(value = "declarations", required = true) List<Declaration> declarations
+    ) {
         this.name = name;
         this.declarations = declarations;
     }

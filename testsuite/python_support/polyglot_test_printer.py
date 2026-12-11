@@ -4,8 +4,16 @@ import sys
 from e3.fs import mkdir
 
 from utils import (
-    PrinterConfig, ScannerConfig, add_path, compile_lib, get_proxy_lib_file, run_scanner, run_printer,
-    compile_main, run, valgrind_cmd
+    PrinterConfig,
+    ScannerConfig,
+    add_path,
+    compile_lib,
+    get_proxy_lib_file,
+    run_scanner,
+    run_printer,
+    compile_main,
+    run,
+    valgrind_cmd,
 )
 
 env = os.environ
@@ -39,14 +47,14 @@ print("Running the printer...")
 run_printer(
     pcfg.output_lang,
     os.path.join(input_proxy_location, "proxy.json"),
-    output_proxy_location
+    output_proxy_location,
 )
 
 print("Compiling the library")
 out_lib = compile_lib(
     pcfg.output_lang,
     output_proxy_location,
-    deps = proxy_lib,
+    deps=proxy_lib,
 )
 
 main_args = dict(

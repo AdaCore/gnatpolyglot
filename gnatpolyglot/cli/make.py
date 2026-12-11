@@ -5,7 +5,10 @@ import subprocess
 
 BIN_DIR = P.join(P.dirname(__file__), "..", "bin")
 
-def look_for_files_in_env(files: list[str], env_var_name: str) -> dict[str, None | str] | None:
+
+def look_for_files_in_env(
+    files: list[str], env_var_name: str
+) -> dict[str, None | str] | None:
     """
     Look for required `files` in directories listed in the value of the
     environment variable `env_var_name`. Return the dictionary associating each
@@ -13,7 +16,7 @@ def look_for_files_in_env(files: list[str], env_var_name: str) -> dict[str, None
     cannot be retrieved this function returns `None` and displays error message
     about file not being found.
     """
-    res : dict[str, None | str] = {f: None for f in files}
+    res: dict[str, None | str] = {f: None for f in files}
     for dir in os.environ.get(env_var_name, "").split(os.pathsep):
         for file in files:
             if os.path.isfile(os.path.join(dir, file)):
@@ -22,8 +25,9 @@ def look_for_files_in_env(files: list[str], env_var_name: str) -> dict[str, None
     for file, dir in res.items():
         if dir is None:
             one_not_found = True
-            print(f"Cannot find \"{file}\" in {env_var_name}")
+            print(f'Cannot find "{file}" in {env_var_name}')
     return None if one_not_found else res
+
 
 if __name__ == "__main__":
 
@@ -41,7 +45,7 @@ if __name__ == "__main__":
     # Get the GraalVM installation
     try:
         graal_home = os.environ["GRAAL_HOME"]
-    except:
+    except Exception:
         raise RuntimeError(
             "Define the 'GRAAL_HOME' environment variable to your local "
             "GraalVM installation directory"
@@ -75,28 +79,34 @@ if __name__ == "__main__":
 
         # We also need to provide rpath-links to the compiler to allow it to
         # find libraries during linking phase.
-        ld_library_path = os.environ.get('LD_LIBRARY_PATH')
+        ld_library_path = os.environ.get("LD_LIBRARY_PATH")
         rpaths = (
             [f"-Wl,-rpath-link={p}" for p in ld_library_path.split(os.pathsep)]
-            if ld_library_path else
-            []
+            if ld_library_path
+            else []
         )
 
-        os_specific_options.extend([
-            # Then we add additional options for the C compiler
-            *[f"--native-compiler-options=-I{dir}" for dir in headers_paths.values()],
-            *[f"--native-compiler-options=-L{dir}" for dir in libs_paths.values()],
-            *[f"--native-compiler-options={rp}" for rp in rpaths],
-        ])
+        os_specific_options.extend(
+            [
+                # Then we add additional options for the C compiler
+                *[
+                    f"--native-compiler-options=-I{dir}"
+                    for dir in headers_paths.values()
+                ],
+                *[f"--native-compiler-options=-L{dir}" for dir in libs_paths.values()],
+                *[f"--native-compiler-options={rp}" for rp in rpaths],
+            ]
+        )
 
     # Create the base Native-Image command
     cmd = [
         native_image,
-        "-cp", args.classpath,
+        "-cp",
+        args.classpath,
         "--no-fallback",
         "-H:+UnlockExperimentalVMOptions",
         "-H:-StrictQueryCodeCompilation",
-        *os_specific_options
+        *os_specific_options,
     ]
 
     if args.build_mode in ("dev", "debug"):
@@ -119,7 +129,7 @@ if __name__ == "__main__":
             )
 
     final_cmd = cmd + [
-        f"com.adacore.gnatpolyglot.cli.GNATpolyglotMain",
+        "com.adacore.gnatpolyglot.cli.GNATpolyglotMain",
         P.join(BIN_DIR, "gnatpolyglot"),
     ]
 

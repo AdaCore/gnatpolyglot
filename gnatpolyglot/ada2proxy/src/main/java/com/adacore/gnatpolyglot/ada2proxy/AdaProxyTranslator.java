@@ -47,7 +47,11 @@ import java.util.Optional;
 public class AdaProxyTranslator {
 
     public static Parameter makeParameter(
-            Name name, BaseTypeDecl type, boolean isOutMode, Transfer transfer) {
+        Name name,
+        BaseTypeDecl type,
+        boolean isOutMode,
+        Transfer transfer
+    ) {
         TypeExpr typeRef = AdaAPI.makeTypeExpr(type);
         boolean isConst = false;
         // If the parameter has the mode ``in`` or default, it is constant.
@@ -55,10 +59,12 @@ public class AdaProxyTranslator {
         // If the parameter is neither a scalar, an enum type, an access type, or has ``out`` or
         // ``in out`` mode, it must be a reference.
         NativeType nat = AdaAPI.checkNativeType(type);
-        if ((!type.pIsEnumType(Libadalang.AdaNode.NONE)
-                        && !type.pIsAccessType(Libadalang.AdaNode.NONE)
-                        && (nat == null || nat == NativeType.STRING))
-                || isOutMode) typeRef = typeRef.makeReference(isConst);
+        if (
+            (!type.pIsEnumType(Libadalang.AdaNode.NONE)
+                && !type.pIsAccessType(Libadalang.AdaNode.NONE)
+                && (nat == null || nat == NativeType.STRING))
+            || isOutMode
+        ) typeRef = typeRef.makeReference(isConst);
         return new Parameter(name, typeRef, transfer);
     }
 
@@ -91,36 +97,43 @@ public class AdaProxyTranslator {
                 modules.add((Module) pack.accept(this));
             }
             modules.add(
-                    new Module(new FullyQualifiedName(Name.fromLower("gnatpolyglot")), List.of()));
+                new Module(new FullyQualifiedName(Name.fromLower("gnatpolyglot")), List.of())
+            );
             modules.add(
-                    new Module(
-                            new FullyQualifiedName(
-                                    Name.fromLower("gnatpolyglot"), Name.fromLower("ada")),
-                            List.of()));
+                new Module(
+                    new FullyQualifiedName(Name.fromLower("gnatpolyglot"), Name.fromLower("ada")),
+                    List.of()
+                )
+            );
             modules.add(
-                    new Module(
-                            new FullyQualifiedName(
-                                    Name.fromLower("gnatpolyglot"),
-                                    Name.fromLower("ada"),
-                                    Name.fromLower("arrays")),
-                            ArrayCollector.getAllComponentTypes(proxy).stream()
-                                    .filter(c -> AdaAPI.checkNativeType(c) == null)
-                                    .flatMap(
-                                            c ->
-                                                    Array.memberFunctions(c).stream()
-                                                            .map(f -> (Declaration) f))
-                                    .toList()));
+                new Module(
+                    new FullyQualifiedName(
+                        Name.fromLower("gnatpolyglot"),
+                        Name.fromLower("ada"),
+                        Name.fromLower("arrays")
+                    ),
+                    ArrayCollector.getAllComponentTypes(proxy)
+                        .stream()
+                        .filter(c -> AdaAPI.checkNativeType(c) == null)
+                        .flatMap(c ->
+                            Array.memberFunctions(c)
+                                .stream()
+                                .map(f -> (Declaration) f)
+                        )
+                        .toList()
+                )
+            );
             return new Proxy(proxy.name, "ada", modules);
         }
 
         @Override
         public Module visit(Package pack) {
-
             declarations = new ArrayList<>(pack.declarations.size());
 
             for (var decl : pack.declarations) {
-                Optional.ofNullable((Declaration) decl.accept(this))
-                        .ifPresent(d -> declarations.add(d));
+                Optional.ofNullable((Declaration) decl.accept(this)).ifPresent(d ->
+                    declarations.add(d)
+                );
             }
 
             return new Module(pack.getProxyFullyQualifiedName(), declarations);
@@ -137,33 +150,44 @@ public class AdaProxyTranslator {
                 returnTypeExpr = returnTypeExpr.makePointer(false, true);
             }
             return new FunctionDecl(
-                    subprogram.getProxyFullyQualifiedName(),
-                    subprogram.getDoc(),
-                    subprogram.role,
-                    subprogram.symbol,
-                    new FunctionTypeExpr(
-                            subprogram.parameters.stream()
-                                    .map(p -> (Parameter) p.accept(this))
-                                    .toList(),
-                            returnTypeExpr,
-                            subprogram.owner),
-                    FunctionDecl.Visibility.PUBLIC,
-                    subprogram.getOverridability(),
-                    FunctionDecl.Staticness.NON_STATIC);
+                subprogram.getProxyFullyQualifiedName(),
+                subprogram.getDoc(),
+                subprogram.role,
+                subprogram.symbol,
+                new FunctionTypeExpr(
+                    subprogram.parameters
+                        .stream()
+                        .map(p -> (Parameter) p.accept(this))
+                        .toList(),
+                    returnTypeExpr,
+                    subprogram.owner
+                ),
+                FunctionDecl.Visibility.PUBLIC,
+                subprogram.getOverridability(),
+                FunctionDecl.Staticness.NON_STATIC
+            );
         }
 
         @Override
         public EnumerationDecl visit(EnumType enumType) {
             return new EnumerationDecl(
-                    enumType.getProxyFullyQualifiedName(),
-                    enumType.getDoc(),
-                    enumType.items.stream().map(lit -> (EnumItem) lit.accept(this)).toList());
+                enumType.getProxyFullyQualifiedName(),
+                enumType.getDoc(),
+                enumType.items
+                    .stream()
+                    .map(lit -> (EnumItem) lit.accept(this))
+                    .toList()
+            );
         }
 
         @Override
         public Parameter visit(SubpParam subpParam) {
             return makeParameter(
-                    subpParam.name, subpParam.getType(), subpParam.isOutMode(), subpParam.transfer);
+                subpParam.name,
+                subpParam.getType(),
+                subpParam.isOutMode(),
+                subpParam.transfer
+            );
         }
 
         @Override
@@ -182,24 +206,30 @@ public class AdaProxyTranslator {
         private List<VTableEntry> makeVtable(Record classDecl) {
             // Only tagged types can have a vtable.
             if (!getInheritability(classDecl).isShadowable()) return null;
-            if (getInheritability(classDecl) == Inheritability.VIRTUAL
-                    && !classDecl.isShadowable(api)) return List.of();
+            if (
+                getInheritability(classDecl) == Inheritability.VIRTUAL
+                && !classDecl.isShadowable(api)
+            ) return List.of();
             List<VTableEntry> entries = new ArrayList<>();
             for (var m : classDecl.getAllMethods()) {
                 BaseTypeDecl returnType = m.getReturnType();
                 TypeExpr returnTypeExpr = AdaAPI.makeTypeExpr(returnType);
-                if (!returnType.isNone() && returnType.pIsClasswide())
-                    returnTypeExpr = returnTypeExpr.makePointer(false, true);
+                if (!returnType.isNone() && returnType.pIsClasswide()) returnTypeExpr =
+                    returnTypeExpr.makePointer(false, true);
                 Name name = m.name;
                 entries.add(
-                        new VTableEntry(
-                                name,
-                                new FunctionTypeExpr(
-                                        m.parameters.stream()
-                                                .map(p -> (Parameter) p.accept(this))
-                                                .toList(),
-                                        returnTypeExpr,
-                                        m.owner)));
+                    new VTableEntry(
+                        name,
+                        new FunctionTypeExpr(
+                            m.parameters
+                                .stream()
+                                .map(p -> (Parameter) p.accept(this))
+                                .toList(),
+                            returnTypeExpr,
+                            m.owner
+                        )
+                    )
+                );
             }
             return entries;
         }
@@ -217,34 +247,44 @@ public class AdaProxyTranslator {
                 declarations.addAll(rec.getShadowAllocFunctions());
                 if (!rec.isLimited()) declarations.add(rec.getShadowCloneFunction());
             }
-            if (rec.getTypeDef() instanceof Libadalang.RecordTypeDef
-                    || rec.getTypeDef() instanceof Libadalang.PrivateTypeDef
-                    || rec.getTypeDef() instanceof Libadalang.DerivedTypeDef) {
-                FullyQualifiedName parentType =
-                        rec.parent == null ? null : rec.parent.getProxyFullyQualifiedName();
+            if (
+                rec.getTypeDef() instanceof Libadalang.RecordTypeDef
+                || rec.getTypeDef() instanceof Libadalang.PrivateTypeDef
+                || rec.getTypeDef() instanceof Libadalang.DerivedTypeDef
+            ) {
+                FullyQualifiedName parentType = rec.parent == null
+                    ? null
+                    : rec.parent.getProxyFullyQualifiedName();
                 return new ClassDecl(
-                        rec.getProxyFullyQualifiedName(),
-                        rec.getDoc(),
-                        parentType,
-                        8,
-                        getInheritability(rec),
-                        rec.getComponentsAndDiscriminants().stream()
-                                .map(c -> (Field) c.accept(this))
-                                .toList(),
-                        makeVtable(rec),
-                        rec.getIdentificatorSymbol(api),
-                        rec.getId(api),
-                        rec.getOwnerSetterSymbol(api),
-                        rec.getBackRefUpdaterSymbol(api));
+                    rec.getProxyFullyQualifiedName(),
+                    rec.getDoc(),
+                    parentType,
+                    8,
+                    getInheritability(rec),
+                    rec
+                        .getComponentsAndDiscriminants()
+                        .stream()
+                        .map(c -> (Field) c.accept(this))
+                        .toList(),
+                    makeVtable(rec),
+                    rec.getIdentificatorSymbol(api),
+                    rec.getId(api),
+                    rec.getOwnerSetterSymbol(api),
+                    rec.getBackRefUpdaterSymbol(api)
+                );
             }
             throw new UnsupportedOperationException(
-                    "Unsupported Ada type:" + rec.getTypeDef().getImage());
+                "Unsupported Ada type:" + rec.getTypeDef().getImage()
+            );
         }
 
         @Override
         public Field visit(Component component) {
             return new Field(
-                    component.name, component.getDoc(), AdaAPI.makeTypeExpr(component.getType()));
+                component.name,
+                component.getDoc(),
+                AdaAPI.makeTypeExpr(component.getType())
+            );
         }
 
         @Override
@@ -257,9 +297,10 @@ public class AdaProxyTranslator {
         public ProxyObject visit(AdaException adaException) {
             declarations.addAll(adaException.getAllocFunctions());
             return new ExceptionDecl(
-                    adaException.getProxyFullyQualifiedName(),
-                    adaException.getDoc(),
-                    adaException.getValue());
+                adaException.getProxyFullyQualifiedName(),
+                adaException.getDoc(),
+                adaException.getValue()
+            );
         }
 
         @Override

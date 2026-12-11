@@ -13,6 +13,7 @@ import com.adacore.libadalang.Libadalang;
 import java.util.List;
 
 public class UpcallParamConverter {
+
     private class Worker implements TypeWorker<String> {
 
         private String valueName;
@@ -42,66 +43,68 @@ public class UpcallParamConverter {
 
         public String makeScalarOutParam() {
             return new StringBuilder(valueName)
-                    .append(" : ")
-                    .append(cTypename)
-                    .append(" := ")
-                    .append(argName)
-                    .append("'Address")
-                    .toString();
+                .append(" : ")
+                .append(cTypename)
+                .append(" := ")
+                .append(argName)
+                .append("'Address")
+                .toString();
         }
 
         @Override
         public String intType(Libadalang.BaseTypeDecl type) {
             if (isOutMode) return makeScalarOutParam();
             return new StringBuilder(valueName)
-                    .append(" : ")
-                    .append(cTypename)
-                    .append(" := ")
-                    .append(cTypename)
-                    .append(" (")
-                    .append(argName)
-                    .append(")")
-                    .toString();
+                .append(" : ")
+                .append(cTypename)
+                .append(" := ")
+                .append(cTypename)
+                .append(" (")
+                .append(argName)
+                .append(")")
+                .toString();
         }
 
         @Override
         public String boolType(Libadalang.BaseTypeDecl type) {
             if (isOutMode) return makeScalarOutParam();
             return new StringBuilder(valueName)
-                    .append(" : ")
-                    .append(cTypename)
-                    .append(" := ")
-                    .append(AdaGenerator.makeConditionalExpr(argName, "1", "0"))
-                    .toString();
+                .append(" : ")
+                .append(cTypename)
+                .append(" := ")
+                .append(AdaGenerator.makeConditionalExpr(argName, "1", "0"))
+                .toString();
         }
 
         @Override
         public String characterType(Libadalang.BaseTypeDecl type) {
             if (isOutMode) return makeScalarOutParam();
             return new StringBuilder(valueName)
-                    .append(" : ")
-                    .append(cTypename)
-                    .append(" := ")
-                    .append(cTypename)
-                    .append(
-                            AdaGenerator.makeCall(
-                                    "Interfaces.C.To_C",
-                                    List.of(AdaGenerator.makeCast(type.pStdCharType(), argName))))
-                    .toString();
+                .append(" : ")
+                .append(cTypename)
+                .append(" := ")
+                .append(cTypename)
+                .append(
+                    AdaGenerator.makeCall(
+                        "Interfaces.C.To_C",
+                        List.of(AdaGenerator.makeCast(type.pStdCharType(), argName))
+                    )
+                )
+                .toString();
         }
 
         @Override
         public String enumType(Libadalang.BaseTypeDecl type) {
             if (isOutMode) return makeScalarOutParam();
             return new StringBuilder(valueName)
-                    .append(" : ")
-                    .append(cTypename)
-                    .append(" := ")
-                    .append(type.pFullyQualifiedName())
-                    .append("'Enum_Rep (")
-                    .append(argName)
-                    .append(")")
-                    .toString();
+                .append(" : ")
+                .append(cTypename)
+                .append(" := ")
+                .append(type.pFullyQualifiedName())
+                .append("'Enum_Rep (")
+                .append(argName)
+                .append(")")
+                .toString();
         }
 
         @Override
@@ -114,12 +117,12 @@ public class UpcallParamConverter {
         public String recordType(Libadalang.BaseTypeDecl type) {
             // Simply pass the address of the record.
             return new StringBuilder(valueName)
-                    .append(" : ")
-                    .append(cTypename)
-                    .append(" := ")
-                    .append(argName)
-                    .append("'Address")
-                    .toString();
+                .append(" : ")
+                .append(cTypename)
+                .append(" := ")
+                .append(argName)
+                .append("'Address")
+                .toString();
         }
 
         @Override
@@ -135,69 +138,74 @@ public class UpcallParamConverter {
         @Override
         public String arrayType(Libadalang.BaseTypeDecl type) {
             return new StringBuilder(valueName)
-                    .append(" : ")
-                    .append(cTypename)
-                    .append(" := ")
-                    .append(AdaGenerator.makePolyglotArray(argName, false))
-                    .toString();
+                .append(" : ")
+                .append(cTypename)
+                .append(" := ")
+                .append(AdaGenerator.makePolyglotArray(argName, false))
+                .toString();
         }
 
         @Override
         public String arrayAccessType(Libadalang.BaseTypeDecl type) {
             return new StringBuilder(valueName)
-                    .append(" : ")
-                    .append(api.cInterfaceTypename(type))
-                    .append(" := ")
-                    .append(
-                            AdaGenerator.makeConditionalExpr(
-                                    AdaGenerator.makeCall(
-                                            type.pParentBasicDecl()
-                                                    .pFullyQualifiedName()
-                                                    .concat(".\"=\""),
-                                            List.of("null", argName)),
-                                    "(1, 0, System.Null_Address)",
-                                    AdaGenerator.makePolyglotArray(argName, true)))
-                    .toString();
+                .append(" : ")
+                .append(api.cInterfaceTypename(type))
+                .append(" := ")
+                .append(
+                    AdaGenerator.makeConditionalExpr(
+                        AdaGenerator.makeCall(
+                            type.pParentBasicDecl().pFullyQualifiedName().concat(".\"=\""),
+                            List.of("null", argName)
+                        ),
+                        "(1, 0, System.Null_Address)",
+                        AdaGenerator.makePolyglotArray(argName, true)
+                    )
+                )
+                .toString();
         }
 
         @Override
         public String accessType(Libadalang.BaseTypeDecl type) {
             String converter = api.makeTemp(name, "Converter");
             return AdaGenerator.uncheckedConverter(converter, type.pFullyQualifiedName(), cTypename)
-                    .append(";\n")
-                    .append(valueName)
-                    .append(" : ")
-                    .append(cTypename)
-                    .append(" := ")
-                    .append(
-                            AdaGenerator.makeConditionalExpr(
-                                    AdaGenerator.makeCall(
-                                            type.pParentBasicDecl()
-                                                    .pFullyQualifiedName()
-                                                    .concat(".\"=\""),
-                                            List.of("null", argName)),
-                                    "System.Null_Address",
-                                    AdaGenerator.makeCall(converter, List.of(argName))))
-                    .toString();
+                .append(";\n")
+                .append(valueName)
+                .append(" : ")
+                .append(cTypename)
+                .append(" := ")
+                .append(
+                    AdaGenerator.makeConditionalExpr(
+                        AdaGenerator.makeCall(
+                            type.pParentBasicDecl().pFullyQualifiedName().concat(".\"=\""),
+                            List.of("null", argName)
+                        ),
+                        "System.Null_Address",
+                        AdaGenerator.makeCall(converter, List.of(argName))
+                    )
+                )
+                .toString();
         }
 
         @Override
         public String subpAccessType(Libadalang.BaseTypeDecl type) {
             String converter = api.makeTemp(name, "Converter");
             return AdaGenerator.uncheckedConverter(
-                            converter, type.pFullyQualifiedName(), "System.Address")
-                    .append(";\n")
-                    .append(valueName)
-                    .append(" : ")
-                    .append(cTypename)
-                    .append(" := ")
-                    .append("(")
-                    .append(Callback.callbackCFQN(type))
-                    .append("'Address")
-                    .append(", ")
-                    .append(AdaGenerator.makeCall(converter, List.of(argName)))
-                    .append(", System.Null_Address)")
-                    .toString();
+                converter,
+                type.pFullyQualifiedName(),
+                "System.Address"
+            )
+                .append(";\n")
+                .append(valueName)
+                .append(" : ")
+                .append(cTypename)
+                .append(" := ")
+                .append("(")
+                .append(Callback.callbackCFQN(type))
+                .append("'Address")
+                .append(", ")
+                .append(AdaGenerator.makeCall(converter, List.of(argName)))
+                .append(", System.Null_Address)")
+                .toString();
         }
     }
 

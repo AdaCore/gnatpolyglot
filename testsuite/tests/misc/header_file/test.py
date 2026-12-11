@@ -7,10 +7,11 @@ generated Ada and C++ sources.
 import os
 from pathlib import Path
 
-from utils import run_polyglot, list_generated_sources
+from utils import run_polyglot
 
 
 SRC_EXTENSIONS = ["ads", "adb", "h", "c", "hpp", "cpp", "java"]
+
 
 def collect_sources(src_dir: Path, ignore: Path | None = None) -> list[Path]:
     result = []
@@ -18,10 +19,7 @@ def collect_sources(src_dir: Path, ignore: Path | None = None) -> list[Path]:
         if ignore is not None and root.startswith(str(ignore)):
             continue
         for f in files:
-            if any(
-                f.endswith(ext)
-                for ext in SRC_EXTENSIONS
-            ):
+            if any(f.endswith(ext) for ext in SRC_EXTENSIONS):
                 result.append(Path(root, f))
     result.sort(key=Path.as_posix)
     return result
@@ -29,13 +27,19 @@ def collect_sources(src_dir: Path, ignore: Path | None = None) -> list[Path]:
 
 all_sources = []
 
-run_polyglot("ada2proxy", ["--header-file", "header.txt", "-P", "lib.gpr", "-o", "proxy"])
+run_polyglot(
+    "ada2proxy", ["--header-file", "header.txt", "-P", "lib.gpr", "-o", "proxy"]
+)
 all_sources += collect_sources(Path("proxy", "src"))
 
-run_polyglot("proxy2cpp", ["--header-file", "header.txt", "proxy/proxy.json", "-o", "cpp"])
+run_polyglot(
+    "proxy2cpp", ["--header-file", "header.txt", "proxy/proxy.json", "-o", "cpp"]
+)
 all_sources += collect_sources(Path("cpp"), Path("cpp", "runtime"))
 
-run_polyglot("proxy2java", ["--header-file", "header.txt", "proxy/proxy.json", "-o", "java"])
+run_polyglot(
+    "proxy2java", ["--header-file", "header.txt", "proxy/proxy.json", "-o", "java"]
+)
 all_sources += collect_sources(Path("java"), Path("java", "runtime"))
 
 header_line_count = 0
@@ -50,6 +54,6 @@ for s in all_sources:
     print(f"  - {s.as_posix()}:")
     with open(s, "r") as f:
         lines = f.read().splitlines()
-        content = [l for l in lines if l]
-        for l in content[:header_line_count]:
-            print(f"    {l}")
+        content = [line for line in lines if line]
+        for line in content[:header_line_count]:
+            print(f"    {line}")

@@ -32,57 +32,61 @@ public class UpcallReturnConverter {
         @Override
         public String numberType(TypeExpr type) {
             return new StringBuilder("return ")
-                    .append(CppGenerator.makeStaticCast(api.cTypename(type), returnedValue))
-                    .append(";")
-                    .toString();
+                .append(CppGenerator.makeStaticCast(api.cTypename(type), returnedValue))
+                .append(";")
+                .toString();
         }
 
         @Override
         public String arrayType(TypeExpr type) {
             return new StringBuilder("return ")
-                    .append(returnedValue)
-                    .append(".release_();")
-                    .toString();
+                .append(returnedValue)
+                .append(".release_();")
+                .toString();
         }
 
         @Override
         public String classType(TypeExpr type) {
             return new StringBuilder("return ")
-                    .append(returnedValue)
-                    .append(".release_();")
-                    .toString();
+                .append(returnedValue)
+                .append(".release_();")
+                .toString();
         }
 
         @Override
         public String pointerType(TypeExpr type) {
-            StringBuilder builder =
-                    new StringBuilder("if (").append(returnedValue).append(".get() == nullptr) {");
+            StringBuilder builder = new StringBuilder("if (")
+                .append(returnedValue)
+                .append(".get() == nullptr) {");
             if (type.isNonNull()) {
                 builder.append(
-                        "throw gnatpolyglot::ada::exceptions::ConstraintError(\"returning null"
-                                + " value is not allowed\");");
+                    "throw gnatpolyglot::ada::exceptions::ConstraintError(\"returning null"
+                        + " value is not allowed\");"
+                );
             } else {
                 builder.append(api.makeDispatchDefaultReturn(functionType));
             }
-            return builder.append("} else if (")
-                    .append(returnedValue)
-                    .append(".get_owner() != ")
-                    .append(api.cppOwner(functionType.returnOwner))
-                    .append(") { ")
-                    .append(
-                            "throw gnatpolyglot::ada::exceptions::ConstraintError(\"return value"
-                                    + " owner should be ")
-                    .append(api.cppOwner(functionType.returnOwner))
-                    .append("\");\n")
-                    .append("} else { ")
-                    .append(returnedValue)
-                    .append(".set_owner(")
-                    .append(api.cppOwner(Owner.LIBRARY))
-                    .append(");\n")
-                    .append("return ")
-                    .append(returnedValue)
-                    .append(".get()->data_() ;}")
-                    .toString();
+            return builder
+                .append("} else if (")
+                .append(returnedValue)
+                .append(".get_owner() != ")
+                .append(api.cppOwner(functionType.returnOwner))
+                .append(") { ")
+                .append(
+                    "throw gnatpolyglot::ada::exceptions::ConstraintError(\"return value"
+                        + " owner should be "
+                )
+                .append(api.cppOwner(functionType.returnOwner))
+                .append("\");\n")
+                .append("} else { ")
+                .append(returnedValue)
+                .append(".set_owner(")
+                .append(api.cppOwner(Owner.LIBRARY))
+                .append(");\n")
+                .append("return ")
+                .append(returnedValue)
+                .append(".get()->data_() ;}")
+                .toString();
         }
 
         @Override
@@ -93,13 +97,15 @@ public class UpcallReturnConverter {
         @Override
         public String refType(TypeExpr type) {
             throw new UnsupportedOperationException(
-                    "Unreachable: returning references in dispatch is not permitted");
+                "Unreachable: returning references in dispatch is not permitted"
+            );
         }
 
         @Override
         public String functionType(TypeExpr type) {
             throw new UnsupportedOperationException(
-                    "Unreachable: returning functions in dispatch is not permitted");
+                "Unreachable: returning functions in dispatch is not permitted"
+            );
         }
     }
 
@@ -133,9 +139,9 @@ public class UpcallReturnConverter {
         @Override
         public String pointerType(TypeExpr type) {
             return new StringBuilder("return ")
-                    .append(api.nullValue((PointerTypeExpr) type))
-                    .append(";")
-                    .toString();
+                .append(api.nullValue((PointerTypeExpr) type))
+                .append(";")
+                .toString();
         }
 
         @Override
@@ -146,13 +152,15 @@ public class UpcallReturnConverter {
         @Override
         public String refType(TypeExpr type) {
             throw new UnsupportedOperationException(
-                    "Unreachable: returning references in dispatch is not permitted");
+                "Unreachable: returning references in dispatch is not permitted"
+            );
         }
 
         @Override
         public String functionType(TypeExpr type) {
             throw new UnsupportedOperationException(
-                    "Unreachable: returning functions in dispatch is not permitted");
+                "Unreachable: returning functions in dispatch is not permitted"
+            );
         }
     }
 

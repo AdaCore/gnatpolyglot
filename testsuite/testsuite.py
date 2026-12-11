@@ -1,17 +1,19 @@
 #! /usr/bin/env python
 
 import os
-from os.path import isdir
 import sys
 
 import tempfile
 from e3.testsuite import Testsuite
 
 from drivers import (
-    junit_driver, proxy2print_driver, proxy_validator_driver, python_driver,
-    scan2proxy_driver
+    junit_driver,
+    proxy2print_driver,
+    proxy_validator_driver,
+    python_driver,
+    scan2proxy_driver,
 )
-from python_support.utils import add_path, run_setup, run
+from python_support.utils import run_setup, run
 
 
 class GNATpolyglotTestsuite(Testsuite):
@@ -21,7 +23,7 @@ class GNATpolyglotTestsuite(Testsuite):
         "python": python_driver.PythonDriver,
         "scan2proxy": scan2proxy_driver.Scan2Proxy,
         "proxy2print": proxy2print_driver.Proxy2Print,
-        "proxy_validator": proxy_validator_driver.ProxyValidator
+        "proxy_validator": proxy_validator_driver.ProxyValidator,
     }
 
     def add_options(self, parser) -> None:
@@ -46,8 +48,7 @@ class GNATpolyglotTestsuite(Testsuite):
 
         parser.add_argument(
             "--maven-executable",
-            help="Specify the Maven executable to use. The default one is"
-            ' "mvn".'
+            help="Specify the Maven executable to use. The default one is" ' "mvn".',
         )
 
         parser.add_argument(
@@ -59,7 +60,7 @@ class GNATpolyglotTestsuite(Testsuite):
         parser.add_argument(
             "--lal_version",
             help="Specify the version of Libadalang to use. The default one is"
-            ' "0.1".'
+            ' "0.1".',
         )
 
     def set_up(self) -> None:
@@ -80,37 +81,39 @@ class GNATpolyglotTestsuite(Testsuite):
 
         self.env.unsupported_languages = []
 
-        if self.env.build.platform in (
-            "x86_64-linux", "x86_64-windows64"
-        ):
+        if self.env.build.platform in ("x86_64-linux", "x86_64-windows64"):
             # Build and install the Java Runtime libraries
             mvn_args = []
             if args.maven_local_repo is not None:
-                mvn_args.append(f"-Dmaven.repo.local={self.env.options.maven_local_repo}")
+                mvn_args.append(
+                    f"-Dmaven.repo.local={self.env.options.maven_local_repo}"
+                )
             with tempfile.TemporaryDirectory() as d:
                 run_setup(d)
                 for r in (["proxy2java"], ["ada", "src2java"]):
-                    run([
-                        args.maven_executable or "mvn",
-                        "install",
-                        f"-f{os.path.join(d, *r)}",
-                        "-q",
-                        *mvn_args
+                    run(
+                        [
+                            args.maven_executable or "mvn",
+                            "install",
+                            f"-f{os.path.join(d, *r)}",
+                            "-q",
+                            *mvn_args,
                         ],
                         pipe=True,
                         env={
                             "MAVEN_OPTS": "--enable-native-access=ALL-UNNAMED",
-                            **dict(os.environ)
-                        }
+                            **dict(os.environ),
+                        },
                     )
         else:
             self.env.unsupported_languages.extend(["rust", "java"])
 
         # Check if the internal testsuite is present
         self.env.control_condition_env = {
-            "skip_internal": not os.path.isdir(os.path.join(
-                os.path.dirname(__file__), "tests", "internal", "sources"
-            ))
+            "skip_internal": not os.path.isdir(
+                os.path.join(os.path.dirname(__file__), "tests", "internal", "sources")
+            )
         }
+
 
 sys.exit(GNATpolyglotTestsuite().testsuite_main())

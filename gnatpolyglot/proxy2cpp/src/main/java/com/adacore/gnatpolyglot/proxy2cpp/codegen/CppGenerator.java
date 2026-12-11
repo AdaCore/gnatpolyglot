@@ -11,13 +11,16 @@ import java.util.stream.Collectors;
 public class CppGenerator {
 
     public static StringBuilder makeCast(
-            CharSequence castKind, CharSequence typename, CharSequence expr) {
+        CharSequence castKind,
+        CharSequence typename,
+        CharSequence expr
+    ) {
         return new StringBuilder(castKind)
-                .append("<")
-                .append(typename)
-                .append(">(")
-                .append(expr)
-                .append(")");
+            .append("<")
+            .append(typename)
+            .append(">(")
+            .append(expr)
+            .append(")");
     }
 
     /** Create a const_cast expression. */
@@ -42,21 +45,24 @@ public class CppGenerator {
 
     /** Create a ternary expression. */
     public static StringBuilder makeTernary(
-            CharSequence cond, CharSequence thenExpr, CharSequence elseExpr) {
+        CharSequence cond,
+        CharSequence thenExpr,
+        CharSequence elseExpr
+    ) {
         return new StringBuilder("(")
-                .append(cond)
-                .append(" ? ")
-                .append(thenExpr)
-                .append(" : ")
-                .append(elseExpr)
-                .append(")");
+            .append(cond)
+            .append(" ? ")
+            .append(thenExpr)
+            .append(" : ")
+            .append(elseExpr)
+            .append(")");
     }
 
     public static StringBuilder makeCall(String name, List<? extends CharSequence> args) {
         return new StringBuilder(name)
-                .append(" (")
-                .append(args.stream().collect(Collectors.joining(", ")))
-                .append(")");
+            .append(" (")
+            .append(args.stream().collect(Collectors.joining(", ")))
+            .append(")");
     }
 
     public static StringBuilder makeView(String type, CharSequence arg) {

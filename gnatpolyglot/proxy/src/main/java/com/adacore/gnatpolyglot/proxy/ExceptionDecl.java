@@ -20,10 +20,10 @@ public class ExceptionDecl extends TypeDecl {
 
     @JsonCreator
     public ExceptionDecl(
-            @JsonProperty(value = "name", required = true) FullyQualifiedName name,
-            @JsonProperty(value = "doc", required = true) String doc,
-            @JsonProperty(value = "enum_value", required = true) int enumValue) {
-
+        @JsonProperty(value = "name", required = true) FullyQualifiedName name,
+        @JsonProperty(value = "doc", required = true) String doc,
+        @JsonProperty(value = "enum_value", required = true) int enumValue
+    ) {
         super(name, doc);
         this.enumValue = enumValue;
     }

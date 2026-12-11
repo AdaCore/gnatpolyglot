@@ -10,6 +10,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 /** Represent a field of a class. */
 public class Field implements ProxyObject {
+
     /** The name of the field. */
     @JsonProperty("name")
     public final Name name;
@@ -24,9 +25,10 @@ public class Field implements ProxyObject {
 
     @JsonCreator
     public Field(
-            @JsonProperty(value = "name", required = true) Name name,
-            @JsonProperty(value = "doc", required = true) String doc,
-            @JsonProperty(value = "type", required = true) TypeExpr type) {
+        @JsonProperty(value = "name", required = true) Name name,
+        @JsonProperty(value = "doc", required = true) String doc,
+        @JsonProperty(value = "type", required = true) TypeExpr type
+    ) {
         this.name = name;
         this.doc = doc;
         this.type = type;

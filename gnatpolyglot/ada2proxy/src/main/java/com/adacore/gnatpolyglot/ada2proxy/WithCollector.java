@@ -25,6 +25,7 @@ import java.util.HashSet;
 import java.util.List;
 
 public class WithCollector {
+
     /**
      * Visitor that collects the necessary with-clauses to generate a proxy package.
      *
@@ -50,18 +51,21 @@ public class WithCollector {
          * its corresponding proxy package.
          */
         private boolean returnTypeUsesAccess(Libadalang.BaseTypeDecl type) {
-            return !type.isNone()
-                    && !type.getUnit().equals(type.pStandardUnit())
-                    && (type.pIsRecordType(Libadalang.AdaNode.NONE)
-                            || AdaTypeMatcher.isPrivate(type)
-                            || type.pIsTaggedType(Libadalang.AdaNode.NONE)
-                            || type.pIsArrayType(Libadalang.AdaNode.NONE));
+            return (
+                !type.isNone()
+                && !type.getUnit().equals(type.pStandardUnit())
+                && (type.pIsRecordType(Libadalang.AdaNode.NONE)
+                    || AdaTypeMatcher.isPrivate(type)
+                    || type.pIsTaggedType(Libadalang.AdaNode.NONE)
+                    || type.pIsArrayType(Libadalang.AdaNode.NONE))
+            );
         }
 
         /** Include the parent proxy package of the decl, or decl if it already is a package. */
         void includeDeclWithProxy(Libadalang.BasicDecl decl) {
-            if (decl instanceof Libadalang.PackageRenamingDecl pack)
-                includeDeclWithProxy(pack.pRenamedPackage());
+            if (decl instanceof Libadalang.PackageRenamingDecl pack) includeDeclWithProxy(
+                pack.pRenamedPackage()
+            );
             else if (decl instanceof Libadalang.BasePackageDecl pack) {
                 if (!forSpec) units.add(Package.getProxyUnitName(pack));
                 units.add(Package.getWithPackageName(pack));
@@ -73,8 +77,9 @@ public class WithCollector {
 
         /** Include the parent package of the decl, or decl if it already is a package. */
         void includeDecl(Libadalang.BasicDecl decl) {
-            if (decl instanceof Libadalang.PackageRenamingDecl pack)
-                includeDecl(pack.pRenamedPackage());
+            if (decl instanceof Libadalang.PackageRenamingDecl pack) includeDecl(
+                pack.pRenamedPackage()
+            );
             else if (decl instanceof Libadalang.BasePackageDecl pack) {
                 units.add(Package.getWithPackageName(pack));
             } else if (decl instanceof Libadalang.GenericPackageDecl pack) {
@@ -84,8 +89,9 @@ public class WithCollector {
 
         void checkDecl(Libadalang.BasicDecl decl) {
             if (decl.isNone() || decl.getUnit().equals(decl.pStandardUnit())) return;
-            if (decl instanceof Libadalang.PackageRenamingDecl pack)
-                checkDecl(pack.pRenamedPackage());
+            if (decl instanceof Libadalang.PackageRenamingDecl pack) checkDecl(
+                pack.pRenamedPackage()
+            );
             else if (decl instanceof Libadalang.BasePackageDecl pack) {
                 includeDeclWithProxy(pack);
             } else if (decl instanceof Libadalang.GenericPackageDecl pack) {

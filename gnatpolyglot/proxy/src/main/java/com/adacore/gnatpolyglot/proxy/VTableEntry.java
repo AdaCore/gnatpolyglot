@@ -20,8 +20,9 @@ public class VTableEntry implements ProxyObject {
 
     @JsonCreator
     public VTableEntry(
-            @JsonProperty(value = "name", required = true) Name name,
-            @JsonProperty(value = "function_type", required = true) FunctionTypeExpr functionType) {
+        @JsonProperty(value = "name", required = true) Name name,
+        @JsonProperty(value = "function_type", required = true) FunctionTypeExpr functionType
+    ) {
         this.name = name;
         this.functionType = functionType;
     }

@@ -58,29 +58,27 @@ public class DocumentationFormater {
             lines.add("");
         }
         for (var param : decl.type.parameters) {
-            StringBuilder builder =
-                    new StringBuilder("@param ")
-                            .append(api.javaArgName(param.name))
-                            .append(" ")
-                            .append(
-                                    param.transfer.required_owner != RequiredOwner.LIBRARY
-                                            ? "can"
-                                            : "must")
-                            .append(" be owned by ")
-                            .append(param.transfer.required_owner);
+            StringBuilder builder = new StringBuilder("@param ")
+                .append(api.javaArgName(param.name))
+                .append(" ")
+                .append(param.transfer.required_owner != RequiredOwner.LIBRARY ? "can" : "must")
+                .append(" be owned by ")
+                .append(param.transfer.required_owner);
             lines.add(builder.toString());
         }
-        if (!api.returnsVoid(decl.type)
-                && !api.getContext().isNativeScalar(decl.type.returnType.referencedType())
-                && (decl.role == null
-                        || (decl.role.kind != RoleKind.ALLOC
-                                && decl.role.kind != RoleKind.SHADOW_ALLOC))) {
+        if (
+            !api.returnsVoid(decl.type)
+            && !api.getContext().isNativeScalar(decl.type.returnType.referencedType())
+            && (decl.role == null
+                || (decl.role.kind != RoleKind.ALLOC && decl.role.kind != RoleKind.SHADOW_ALLOC))
+        ) {
             lines.add(
-                    new StringBuilder("@return ")
-                            .append(tag("link", api.javaTypename(decl.type.returnType)))
-                            .append(" owned by ")
-                            .append(tag("link", api.javaOwner(decl.type.returnOwner)))
-                            .toString());
+                new StringBuilder("@return ")
+                    .append(tag("link", api.javaTypename(decl.type.returnType)))
+                    .append(" owned by ")
+                    .append(tag("link", api.javaOwner(decl.type.returnOwner)))
+                    .toString()
+            );
         }
         return wrap(lines, indent);
     }
@@ -94,8 +92,10 @@ public class DocumentationFormater {
     }
 
     public String formatDoc(Declaration decl, int indent) {
-        if (decl instanceof FunctionDecl functionDecl)
-            return formatFunctionDoc(functionDecl, indent);
+        if (decl instanceof FunctionDecl functionDecl) return formatFunctionDoc(
+            functionDecl,
+            indent
+        );
         return formatAnyDoc(decl.doc, indent);
     }
 }

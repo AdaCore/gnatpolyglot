@@ -71,7 +71,6 @@ class PythonDriver(DiffTestDriver):
             for k, v in env_vars.get("all", {}).items():
                 env[k] = v
 
-
         argv = self.script_and_args
         if self.env.options.native:
             argv.append("--native")

@@ -34,12 +34,13 @@ public class Subprogram extends AdaDeclaration {
     public Owner owner;
 
     public Subprogram(
-            Libadalang.BasicDecl origin,
-            Name name,
-            List<SubpParam> parameters,
-            String symbol,
-            Role role,
-            Owner owner) {
+        Libadalang.BasicDecl origin,
+        Name name,
+        List<SubpParam> parameters,
+        String symbol,
+        Role role,
+        Owner owner
+    ) {
         super(name);
         this.origin = origin;
         this.parameters = parameters;
@@ -100,9 +101,11 @@ public class Subprogram extends AdaDeclaration {
 
     /** Return whether the return type of {@code spec} has a null exclusion. */
     public static boolean returnsNotNull(Libadalang.BaseSubpSpec spec) {
-        return spec instanceof Libadalang.SubpSpec subpSpec
-                && subpSpec.fSubpReturns() instanceof Libadalang.SubtypeIndication subtype
-                && subtype.fHasNotNull().pAsBool();
+        return (
+            spec instanceof Libadalang.SubpSpec subpSpec
+            && subpSpec.fSubpReturns() instanceof Libadalang.SubtypeIndication subtype
+            && subtype.fHasNotNull().pAsBool()
+        );
     }
 
     /**
@@ -116,16 +119,18 @@ public class Subprogram extends AdaDeclaration {
     public Overridability getOverridability() {
         if (origin instanceof Libadalang.AbstractSubpDecl) return Overridability.ABSTRACT;
         Libadalang.BaseTypeDecl controllingType = getSpec().pPrimitiveSubpTaggedType(false);
-        if (role == null
-                || role.kind != RoleKind.METHOD
-                || parameters.isEmpty()
-                || !parameters.get(0).getType().pIsTaggedType(Libadalang.AdaNode.NONE)
-                // Only subprograms that have their first parameter which are of the controlling
-                // type can be overriden.
-                || !Objects.equals(controllingType, parameters.get(0).getType())
-                // Functions that have the controlling parameter as their return type cannot be
-                // overriden.
-                || Objects.equals(controllingType, getReturnType())) return Overridability.FINAL;
+        if (
+            role == null
+            || role.kind != RoleKind.METHOD
+            || parameters.isEmpty()
+            || !parameters.get(0).getType().pIsTaggedType(Libadalang.AdaNode.NONE)
+            // Only subprograms that have their first parameter which are of the controlling
+            // type can be overriden.
+            || !Objects.equals(controllingType, parameters.get(0).getType())
+            // Functions that have the controlling parameter as their return type cannot be
+            // overriden.
+            || Objects.equals(controllingType, getReturnType())
+        ) return Overridability.FINAL;
         return Overridability.OVERRIDABLE;
     }
 
@@ -136,8 +141,8 @@ public class Subprogram extends AdaDeclaration {
 
     public FullyQualifiedName getProxyFullyQualifiedName() {
         return AdaAPI.makeProxyFullyQualifiedName(origin)
-                .getParentFullyQualifiedName()
-                .append(name);
+            .getParentFullyQualifiedName()
+            .append(name);
     }
 
     /** Return whether the subprogram is overriding an other suprogram. */

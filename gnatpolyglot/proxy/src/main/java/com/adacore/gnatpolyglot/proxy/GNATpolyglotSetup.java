@@ -17,18 +17,19 @@ import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
 @Command(
-        name = "setup",
-        description = {
-            "Set up the GNATpolyglot runtime.",
-            "If none of --from-lang or --to-lang is passed, then the entire runtime is created.",
-            "If only --from-lang is set, only the runtime used to build the bindings for that"
-                    + " language is created.",
-            "If --from-lang and --to-lang are both set, both the runtime for building the bindings"
-                + " and the interfaces are created, unless --target-only is set in which case only"
-                + " the runtime for the interfaces is created.",
-            "Note that --to-lang cannot be used without --from-lang.",
-        },
-        sortOptions = false)
+    name = "setup",
+    description = {
+        "Set up the GNATpolyglot runtime.",
+        "If none of --from-lang or --to-lang is passed, then the entire runtime is created.",
+        "If only --from-lang is set, only the runtime used to build the bindings for that"
+            + " language is created.",
+        "If --from-lang and --to-lang are both set, both the runtime for building the bindings"
+            + " and the interfaces are created, unless --target-only is set in which case only"
+            + " the runtime for the interfaces is created.",
+        "Note that --to-lang cannot be used without --from-lang.",
+    },
+    sortOptions = false
+)
 public class GNATpolyglotSetup implements Callable<Integer> {
 
     public static enum Lang {
@@ -44,37 +45,29 @@ public class GNATpolyglotSetup implements Callable<Integer> {
         }
     }
 
-    @Option(
-            names = {"--prefix"},
-            description = "installation path",
-            required = true)
+    @Option(names = { "--prefix" }, description = "installation path", required = true)
     Path prefixPath;
 
     @Option(
-            names = {"--check-only"},
-            description =
-                    "do not copy the runtime. Instead, emit warnings if the runtime was modified.")
+        names = { "--check-only" },
+        description = "do not copy the runtime. Instead, emit warnings if the runtime was modified."
+    )
     boolean checkOnly;
 
     @Option(
-            names = {"-h", "--help"},
-            usageHelp = true,
-            description = "display sub-command usage and exit")
+        names = { "-h", "--help" },
+        usageHelp = true,
+        description = "display sub-command usage and exit"
+    )
     boolean helpRequested;
 
-    @Option(
-            names = {"--from-lang"},
-            description = "input language")
+    @Option(names = { "--from-lang" }, description = "input language")
     Lang fromLang;
 
-    @Option(
-            names = {"--to-lang"},
-            description = "output language")
+    @Option(names = { "--to-lang" }, description = "output language")
     Lang toLang;
 
-    @Option(
-            names = {"--target-only"},
-            description = "only create the runtime for the target")
+    @Option(names = { "--target-only" }, description = "only create the runtime for the target")
     boolean targetOnly = false;
 
     public GNATpolyglotSetup() {}
@@ -86,7 +79,12 @@ public class GNATpolyglotSetup implements Callable<Integer> {
     }
 
     public GNATpolyglotSetup(
-            Path prefixPath, boolean checkOnly, Lang fromLang, Lang toLang, boolean targetOnly) {
+        Path prefixPath,
+        boolean checkOnly,
+        Lang fromLang,
+        Lang toLang,
+        boolean targetOnly
+    ) {
         this.prefixPath = prefixPath;
         this.checkOnly = checkOnly;
         this.fromLang = fromLang;
@@ -115,24 +113,24 @@ public class GNATpolyglotSetup implements Callable<Integer> {
     }
 
     public List<Path> getSources(Lang fromLang) throws IOException {
-        Path srcFile =
-                Path.of(
-                        getInstallRuntimeLocation(),
-                        "%s2proxy-sources.lst".formatted(fromLang.toString()));
-        if (!Files.isRegularFile(srcFile))
-            throw new IllegalArgumentException("No runtime found for %s".formatted(fromLang.name));
+        Path srcFile = Path.of(
+            getInstallRuntimeLocation(),
+            "%s2proxy-sources.lst".formatted(fromLang.toString())
+        );
+        if (!Files.isRegularFile(srcFile)) throw new IllegalArgumentException(
+            "No runtime found for %s".formatted(fromLang.name)
+        );
         return getSourcesFromList(srcFile);
     }
 
     public List<Path> getSources(Lang fromLang, Lang toLang) throws IOException {
-        Path srcFile =
-                Path.of(
-                        getInstallRuntimeLocation(),
-                        "%s2%s-sources.lst".formatted(fromLang.toString(), toLang.toString()));
-        if (!Files.isRegularFile(srcFile))
-            throw new IllegalArgumentException(
-                    "No runtime found for targetting %s from %s"
-                            .formatted(toLang.name, fromLang.name));
+        Path srcFile = Path.of(
+            getInstallRuntimeLocation(),
+            "%s2%s-sources.lst".formatted(fromLang.toString(), toLang.toString())
+        );
+        if (!Files.isRegularFile(srcFile)) throw new IllegalArgumentException(
+            "No runtime found for targetting %s from %s".formatted(toLang.name, fromLang.name)
+        );
         List<Path> sources = getSourcesFromList(srcFile);
         if (!targetOnly) sources.addAll(getSources(fromLang));
         return sources;
@@ -183,7 +181,8 @@ public class GNATpolyglotSetup implements Callable<Integer> {
         }
         if (checkOnly && diffFound) {
             GNATpolyglotUtils.emitWarning(
-                    "consider running `gnatpolyglot setup --prefix=%s'".formatted(prefixPath));
+                "consider running `gnatpolyglot setup --prefix=%s'".formatted(prefixPath)
+            );
         }
 
         return 0;

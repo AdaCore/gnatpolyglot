@@ -10,13 +10,14 @@ import java.nio.file.Path;
 import java.util.List;
 
 public class GNATpolyglotUtils {
+
     public enum VerboseLevel {
         /** Suppress warnings and infos */
         QUIET,
         /** Suppress infos */
         NORMAL,
         /** Keep all emissions */
-        VERBOSE
+        VERBOSE,
     }
 
     private static VerboseLevel verbose = VerboseLevel.NORMAL;

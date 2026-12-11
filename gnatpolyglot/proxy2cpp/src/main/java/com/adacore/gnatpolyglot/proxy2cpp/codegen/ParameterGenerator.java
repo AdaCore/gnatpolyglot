@@ -48,16 +48,18 @@ public class ParameterGenerator {
         @Override
         public String pointerType(TypeExpr type) {
             return new StringBuilder(dataType)
-                    .append(" ")
-                    .append(getParamBuffer(argName))
-                    .append(" = ")
-                    .append(
-                            CppGenerator.makeTernary(
-                                    argName.concat(".get() == nullptr"),
-                                    api.nullValue((PointerTypeExpr) type),
-                                    argName.concat(".get()->data_()")))
-                    .append(";\n")
-                    .toString();
+                .append(" ")
+                .append(getParamBuffer(argName))
+                .append(" = ")
+                .append(
+                    CppGenerator.makeTernary(
+                        argName.concat(".get() == nullptr"),
+                        api.nullValue((PointerTypeExpr) type),
+                        argName.concat(".get()->data_()")
+                    )
+                )
+                .append(";\n")
+                .toString();
         }
 
         @Override
@@ -67,12 +69,13 @@ public class ParameterGenerator {
                 // When the type is a non cv-reference, create a copy of the internal data to
                 // compare it after
                 // the call as it may have been modified.
-                builder.append(dataType)
-                        .append(" ")
-                        .append(getParamCopy(argName))
-                        .append(" = ")
-                        .append(getParamBuffer(argName))
-                        .append(";\n");
+                builder
+                    .append(dataType)
+                    .append(" ")
+                    .append(getParamCopy(argName))
+                    .append(" = ")
+                    .append(getParamBuffer(argName))
+                    .append(";\n");
             }
             return builder.toString();
         }
@@ -80,17 +83,20 @@ public class ParameterGenerator {
         @Override
         public String functionType(TypeExpr type) {
             return new StringBuilder(api.cTypename(type.referencedType()))
-                    .append(" ")
-                    .append(getParamBuffer(argName))
-                    .append(" = ")
-                    .append("{")
-                    .append(
-                            CppGenerator.makeReinterpretCast(
-                                    "void *", "&" + api.getCallbackName(param, functionDecl)))
-                    .append(", ")
-                    .append(CppGenerator.makeStaticCast("void *", "&" + argName))
-                    .append(", nullptr};")
-                    .toString();
+                .append(" ")
+                .append(getParamBuffer(argName))
+                .append(" = ")
+                .append("{")
+                .append(
+                    CppGenerator.makeReinterpretCast(
+                        "void *",
+                        "&" + api.getCallbackName(param, functionDecl)
+                    )
+                )
+                .append(", ")
+                .append(CppGenerator.makeStaticCast("void *", "&" + argName))
+                .append(", nullptr};")
+                .toString();
         }
 
         @Override
@@ -140,7 +146,6 @@ public class ParameterGenerator {
         public String refType(TypeExpr type) {
             if (type.isConst()) return apply(type.referencedType());
             return new CppTypeWorker.SubreferenceTypeWorker<String>() {
-
                 @Override
                 public String numberType(TypeExpr type) {
                     return new StringBuilder("&").append(argName).toString();
@@ -148,11 +153,13 @@ public class ParameterGenerator {
 
                 @Override
                 public String enumType(TypeExpr type) {
-                    EnumerationDecl enumDecl =
-                            (EnumerationDecl) getContext().getTypeDecl(type.getName());
+                    EnumerationDecl enumDecl = (EnumerationDecl) getContext().getTypeDecl(
+                        type.getName()
+                    );
                     return CppGenerator.makeReinterpretCast(
-                                    api.getEnumSizeType(enumDecl).concat("*"), "&".concat(argName))
-                            .toString();
+                        api.getEnumSizeType(enumDecl).concat("*"),
+                        "&".concat(argName)
+                    ).toString();
                 }
 
                 @Override
@@ -179,7 +186,8 @@ public class ParameterGenerator {
                 public ProxyContext getContext() {
                     return api.getContext();
                 }
-            }.apply(type.referencedType());
+            }
+                .apply(type.referencedType());
         }
 
         @Override
@@ -209,7 +217,6 @@ public class ParameterGenerator {
 
     public String buildPointerValueUpdate(Parameter param) {
         return new PointerTypeWorker<String>() {
-
             @Override
             public ProxyContext getContext() {
                 return api.getContext();
@@ -227,43 +234,49 @@ public class ParameterGenerator {
                 CharSequence dataName = getParamBuffer(argName);
                 CharSequence copyName = getParamCopy(argName);
                 String addressAccessor = getContext().isStringOrArray(pointedType) ? ".data" : "";
-                CharSequence objectConstruction =
-                        api.instantiateObject(
-                                pointedType, dataName.toString(), type.referencedType().isConst());
+                CharSequence objectConstruction = api.instantiateObject(
+                    pointedType,
+                    dataName.toString(),
+                    type.referencedType().isConst()
+                );
                 return new StringBuilder("if (")
-                        .append(dataName)
-                        .append(addressAccessor)
-                        .append(" != ")
-                        .append(copyName)
-                        .append(addressAccessor)
-                        .append(") ")
-                        .append(argName)
-                        .append(".reset(")
-                        .append(
-                                CppGenerator.makeTernary(
-                                        dataName + addressAccessor + " == nullptr",
-                                        "nullptr",
-                                        objectConstruction))
-                        .append(", gnatpolyglot::memory_owner::LIBRARY);")
-                        .toString();
+                    .append(dataName)
+                    .append(addressAccessor)
+                    .append(" != ")
+                    .append(copyName)
+                    .append(addressAccessor)
+                    .append(") ")
+                    .append(argName)
+                    .append(".reset(")
+                    .append(
+                        CppGenerator.makeTernary(
+                            dataName + addressAccessor + " == nullptr",
+                            "nullptr",
+                            objectConstruction
+                        )
+                    )
+                    .append(", gnatpolyglot::memory_owner::LIBRARY);")
+                    .toString();
             }
 
             private String functionRef(TypeExpr type) {
                 if (type.isConst()) return defaultCase();
                 String argName = api.toLower(param.name);
                 return new StringBuilder("if (")
-                        .append(getParamBuffer(argName))
-                        .append(".data != ")
-                        .append(getParamCopy(argName))
-                        .append(".data) {")
-                        .append(argName)
-                        .append(" = ")
-                        .append(
-                                api.buildUpcallLambda(
-                                        (FunctionTypeExpr) type.referencedType(),
-                                        getParamBuffer(argName).toString()))
-                        .append("; }")
-                        .toString();
+                    .append(getParamBuffer(argName))
+                    .append(".data != ")
+                    .append(getParamCopy(argName))
+                    .append(".data) {")
+                    .append(argName)
+                    .append(" = ")
+                    .append(
+                        api.buildUpcallLambda(
+                            (FunctionTypeExpr) type.referencedType(),
+                            getParamBuffer(argName).toString()
+                        )
+                    )
+                    .append("; }")
+                    .toString();
             }
 
             @Override
@@ -275,12 +288,12 @@ public class ParameterGenerator {
             public String defaultCase() {
                 return "";
             }
-        }.apply(param.type);
+        }
+            .apply(param.type);
     }
 
     public String buildPointerOwnershipCheck(Parameter param) {
         return new PointerTypeWorker<String>() {
-
             @Override
             public ProxyContext getContext() {
                 return api.getContext();
@@ -291,15 +304,15 @@ public class ParameterGenerator {
                 if (param.transfer.required_owner == RequiredOwner.ANY) return defaultCase();
                 String lower = api.toLower(param.name);
                 return new StringBuilder("if (")
-                        .append(lower)
-                        .append(".get_owner() < gnatpolyglot::memory_owner::")
-                        .append(param.transfer.required_owner.toString())
-                        .append(") throw gnatpolyglot::ada::exceptions::ConstraintError(\"")
-                        .append(lower)
-                        .append(": owner should be ")
-                        .append(param.transfer.required_owner)
-                        .append("\");")
-                        .toString();
+                    .append(lower)
+                    .append(".get_owner() < gnatpolyglot::memory_owner::")
+                    .append(param.transfer.required_owner.toString())
+                    .append(") throw gnatpolyglot::ada::exceptions::ConstraintError(\"")
+                    .append(lower)
+                    .append(": owner should be ")
+                    .append(param.transfer.required_owner)
+                    .append("\");")
+                    .toString();
             }
 
             @Override
@@ -311,6 +324,7 @@ public class ParameterGenerator {
             public String defaultCase() {
                 return "";
             }
-        }.apply(param.type);
+        }
+            .apply(param.type);
     }
 }

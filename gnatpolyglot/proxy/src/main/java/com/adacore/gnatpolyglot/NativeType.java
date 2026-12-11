@@ -33,6 +33,7 @@ public enum NativeType {
 
     /** Type to represent a native type declaration. */
     public static class NativeTypeDecl extends TypeDecl {
+
         public final NativeType nativeType;
 
         private NativeTypeDecl(FullyQualifiedName name, NativeType nativeType) {
@@ -53,12 +54,12 @@ public enum NativeType {
     public final NativeTypeDecl declaration;
 
     private NativeType() {
-        this.typeExpr =
-                new NameTypeExpr(
-                        new FullyQualifiedName(Name.fromLower(this.toString().toLowerCase())));
-        this.declaration =
-                new NativeTypeDecl(
-                        new FullyQualifiedName(Name.fromLower(this.toString().toLowerCase())),
-                        this);
+        this.typeExpr = new NameTypeExpr(
+            new FullyQualifiedName(Name.fromLower(this.toString().toLowerCase()))
+        );
+        this.declaration = new NativeTypeDecl(
+            new FullyQualifiedName(Name.fromLower(this.toString().toLowerCase())),
+            this
+        );
     }
 }

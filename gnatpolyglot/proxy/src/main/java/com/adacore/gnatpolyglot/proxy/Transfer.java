@@ -30,7 +30,8 @@ public class Transfer implements ProxyObject {
 
     @JsonCreator
     public Transfer(
-            @JsonProperty(value = "required_owner", required = true) RequiredOwner required_owner) {
+        @JsonProperty(value = "required_owner", required = true) RequiredOwner required_owner
+    ) {
         this.required_owner = required_owner;
     }
 

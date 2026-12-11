@@ -35,10 +35,11 @@ public class SubpParam implements AdaProxyObject {
     private Libadalang.BaseTypeDecl type;
 
     public SubpParam(
-            Libadalang.BaseFormalParamDecl origin,
-            Name name,
-            Transfer transfer,
-            Libadalang.BaseTypeDecl type) {
+        Libadalang.BaseFormalParamDecl origin,
+        Name name,
+        Transfer transfer,
+        Libadalang.BaseTypeDecl type
+    ) {
         this.origin = origin;
         this.name = name;
         this.transfer = transfer;
@@ -91,9 +92,11 @@ public class SubpParam implements AdaProxyObject {
 
     /** Return whether the type of {@code paramDecl} has a null exclusion ({@code not null T}). */
     public static boolean hasNotNull(Libadalang.BaseFormalParamDecl paramDecl) {
-        return paramDecl instanceof Libadalang.ParamSpec param
-                && param.fTypeExpr() instanceof Libadalang.SubtypeIndication subtype
-                && subtype.fHasNotNull().pAsBool();
+        return (
+            paramDecl instanceof Libadalang.ParamSpec param
+            && param.fTypeExpr() instanceof Libadalang.SubtypeIndication subtype
+            && subtype.fHasNotNull().pAsBool()
+        );
     }
 
     /**

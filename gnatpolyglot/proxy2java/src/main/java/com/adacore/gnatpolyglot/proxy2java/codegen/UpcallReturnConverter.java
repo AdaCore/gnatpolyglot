@@ -42,14 +42,14 @@ public class UpcallReturnConverter {
         @Override
         public String arrayType(TypeExpr type) {
             // Same as for records: always give a copy to the library, which takes its ownership
-            CharSequence owned =
-                    JavaGenerator.makeCast(
-                            api.javaTypename(type),
-                            JavaGenerator.makeMethodCall(returnedValue, "clone", List.of()));
+            CharSequence owned = JavaGenerator.makeCast(
+                api.javaTypename(type),
+                JavaGenerator.makeMethodCall(returnedValue, "clone", List.of())
+            );
             return new StringBuilder("return ")
-                    .append(JavaGenerator.makeMethodCall(owned, "_release", List.of()))
-                    .append(";")
-                    .toString();
+                .append(JavaGenerator.makeMethodCall(owned, "_release", List.of()))
+                .append(";")
+                .toString();
         }
 
         @Override
@@ -57,18 +57,20 @@ public class UpcallReturnConverter {
             // The library takes the ownership of the returned data: always give it a copy, as
             // records are returned by value. The returned object may be a view on one of the
             // arguments, or an object the user keeps using after the call.
-            CharSequence owned =
-                    JavaGenerator.makeCast(
-                            api.javaTypename(type),
-                            JavaGenerator.makeMethodCall(returnedValue, "clone", List.of()));
+            CharSequence owned = JavaGenerator.makeCast(
+                api.javaTypename(type),
+                JavaGenerator.makeMethodCall(returnedValue, "clone", List.of())
+            );
             return new StringBuilder("return ")
-                    .append(
-                            JavaGenerator.makeMethodCall(
-                                    JavaGenerator.makeMethodCall(owned, "_release", List.of()),
-                                    "getAddress",
-                                    List.of()))
-                    .append(";")
-                    .toString();
+                .append(
+                    JavaGenerator.makeMethodCall(
+                        JavaGenerator.makeMethodCall(owned, "_release", List.of()),
+                        "getAddress",
+                        List.of()
+                    )
+                )
+                .append(";")
+                .toString();
         }
 
         @Override
@@ -79,7 +81,8 @@ public class UpcallReturnConverter {
         @Override
         public String refType(TypeExpr type) {
             throw new UnsupportedOperationException(
-                    "Unreachable: returning references in dispatch is not permitted");
+                "Unreachable: returning references in dispatch is not permitted"
+            );
         }
 
         @Override
@@ -94,50 +97,57 @@ public class UpcallReturnConverter {
             // This avoids the garbage collector from freeing the underlying data before it is
             // copied by the upcalling function.
             String lambda =
-                    "$value -> {"
-                            + JavaGenerator.makeMethodCall(
-                                    "$value", "_setOwner", List.of(api.javaOwner(Owner.LIBRARY)))
-                            + "; return "
-                            + JavaGenerator.makeGetData("$value")
-                            + (isArray ? "" : ".getAddress()")
-                            + ";}";
+                "$value -> {"
+                + JavaGenerator.makeMethodCall(
+                    "$value",
+                    "_setOwner",
+                    List.of(api.javaOwner(Owner.LIBRARY))
+                )
+                + "; return "
+                + JavaGenerator.makeGetData("$value")
+                + (isArray ? "" : ".getAddress()")
+                + ";}";
             String defaultValue = isArray ? "null" : "0L";
             String javaOwner = api.javaOwner(functionType.returnOwner);
-            StringBuilder builder =
-                    new StringBuilder("if (")
-                            .append(
-                                    JavaGenerator.makeMethodCall(
-                                            returnedValue,
-                                            "map",
-                                            List.of("$value-> $value._getOwner() != " + javaOwner)))
-                            .append(".orElse(false)) {")
-                            .append("throw ")
-                            .append(
-                                    JavaGenerator.makeNew(
-                                            "com.adacore.gnatpolyglot.runtime.ada2java.ConstraintError",
-                                            List.of(
-                                                    JavaGenerator.makeNew(
-                                                            "com.adacore.gnatpolyglot.runtime.ada2java.PolyglotString",
-                                                            List.of(
-                                                                    "\"return value owner should be"
-                                                                            + " "
-                                                                            + javaOwner
-                                                                            + "\"")))))
-                            .append(";}\n");
-            builder.append("return ")
-                    .append(JavaGenerator.makeMethodCall(returnedValue, "map", List.of(lambda)));
+            StringBuilder builder = new StringBuilder("if (")
+                .append(
+                    JavaGenerator.makeMethodCall(
+                        returnedValue,
+                        "map",
+                        List.of("$value-> $value._getOwner() != " + javaOwner)
+                    )
+                )
+                .append(".orElse(false)) {")
+                .append("throw ")
+                .append(
+                    JavaGenerator.makeNew(
+                        "com.adacore.gnatpolyglot.runtime.ada2java.ConstraintError",
+                        List.of(
+                            JavaGenerator.makeNew(
+                                "com.adacore.gnatpolyglot.runtime.ada2java.PolyglotString",
+                                List.of("\"return value owner should be" + " " + javaOwner + "\"")
+                            )
+                        )
+                    )
+                )
+                .append(";}\n");
+            builder
+                .append("return ")
+                .append(JavaGenerator.makeMethodCall(returnedValue, "map", List.of(lambda)));
             if (type.isNonNull()) {
                 builder.append(
-                        ".orElseThrow(() -> "
-                                + JavaGenerator.makeNew(
-                                        "com.adacore.gnatpolyglot.runtime.ada2java.ConstraintError",
-                                        List.of(
-                                                JavaGenerator.makeNew(
-                                                        "com.adacore.gnatpolyglot.runtime.ada2java.PolyglotString",
-                                                        List.of(
-                                                                "\"returning null value is not"
-                                                                        + " allowed\""))))
-                                + ")");
+                    ".orElseThrow(() -> "
+                        + JavaGenerator.makeNew(
+                            "com.adacore.gnatpolyglot.runtime.ada2java.ConstraintError",
+                            List.of(
+                                JavaGenerator.makeNew(
+                                    "com.adacore.gnatpolyglot.runtime.ada2java.PolyglotString",
+                                    List.of("\"returning null value is not" + " allowed\"")
+                                )
+                            )
+                        )
+                        + ")"
+                );
             } else {
                 builder.append(".orElse(").append(defaultValue).append(")");
             }
@@ -147,7 +157,8 @@ public class UpcallReturnConverter {
         @Override
         public String functionType(TypeExpr type) {
             throw new UnsupportedOperationException(
-                    "Returning references to function types in upcalls is not supported");
+                "Returning references to function types in upcalls is not supported"
+            );
         }
     }
 
@@ -186,7 +197,8 @@ public class UpcallReturnConverter {
         @Override
         public String refType(TypeExpr type) {
             throw new UnsupportedOperationException(
-                    "Unreachable: returning references in dispatch is not permitted");
+                "Unreachable: returning references in dispatch is not permitted"
+            );
         }
 
         @Override
@@ -203,7 +215,8 @@ public class UpcallReturnConverter {
         @Override
         public String functionType(TypeExpr type) {
             throw new UnsupportedOperationException(
-                    "Returning references to function types in upcalls is not supported");
+                "Returning references to function types in upcalls is not supported"
+            );
         }
     }
 
@@ -225,18 +238,18 @@ public class UpcallReturnConverter {
         @Override
         public String numberType(TypeExpr type) {
             return new StringBuilder("return ")
-                    .append(CGenerator.makeCast(cReturnType, returnedValue))
-                    .append(";")
-                    .toString();
+                .append(CGenerator.makeCast(cReturnType, returnedValue))
+                .append(";")
+                .toString();
         }
 
         @Override
         public String boolType(TypeExpr type) {
             return new StringBuilder("return ")
-                    .append(returnedValue)
-                    .append(" != JNI_FALSE")
-                    .append(";")
-                    .toString();
+                .append(returnedValue)
+                .append(" != JNI_FALSE")
+                .append(";")
+                .toString();
         }
 
         @Override
@@ -247,20 +260,22 @@ public class UpcallReturnConverter {
         @Override
         public String arrayType(TypeExpr type) {
             return new StringBuilder("return ")
-                    .append(
-                            CGenerator.makeCall(
-                                    "gnatpolyglot_proxy2java_to_array_data",
-                                    List.of("env", returnedValue)))
-                    .append(";")
-                    .toString();
+                .append(
+                    CGenerator.makeCall(
+                        "gnatpolyglot_proxy2java_to_array_data",
+                        List.of("env", returnedValue)
+                    )
+                )
+                .append(";")
+                .toString();
         }
 
         @Override
         public String classType(TypeExpr type) {
             return new StringBuilder("return ")
-                    .append(CGenerator.makeCast(cReturnType, returnedValue))
-                    .append(";")
-                    .toString();
+                .append(CGenerator.makeCast(cReturnType, returnedValue))
+                .append(";")
+                .toString();
         }
 
         @Override
@@ -271,7 +286,8 @@ public class UpcallReturnConverter {
         @Override
         public String refType(TypeExpr type) {
             throw new UnsupportedOperationException(
-                    "Unreachable: returning references in dispatch is not permitted");
+                "Unreachable: returning references in dispatch is not permitted"
+            );
         }
 
         @Override
@@ -279,9 +295,11 @@ public class UpcallReturnConverter {
             StringBuilder builder = new StringBuilder("return ");
             if (getContext().isStringOrArray(type.pointedType())) {
                 builder.append(
-                        CGenerator.makeCall(
-                                "gnatpolyglot_proxy2java_to_array_data",
-                                List.of("env", returnedValue)));
+                    CGenerator.makeCall(
+                        "gnatpolyglot_proxy2java_to_array_data",
+                        List.of("env", returnedValue)
+                    )
+                );
             } else {
                 builder.append(CGenerator.makeCast(cReturnType, returnedValue));
             }
@@ -291,7 +309,8 @@ public class UpcallReturnConverter {
         @Override
         public String functionType(TypeExpr type) {
             throw new UnsupportedOperationException(
-                    "Returning references to function types in upcalls is not supported");
+                "Returning references to function types in upcalls is not supported"
+            );
         }
     }
 

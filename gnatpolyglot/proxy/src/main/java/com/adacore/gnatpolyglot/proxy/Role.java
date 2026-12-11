@@ -65,9 +65,10 @@ public class Role implements ProxyObject {
 
     @JsonCreator
     public Role(
-            @JsonProperty(value = "kind", required = true) RoleKind kind,
-            @JsonProperty(value = "type", required = true) TypeExpr type,
-            @JsonProperty(value = "field") Name field) {
+        @JsonProperty(value = "kind", required = true) RoleKind kind,
+        @JsonProperty(value = "type", required = true) TypeExpr type,
+        @JsonProperty(value = "field") Name field
+    ) {
         this.kind = kind;
         this.type = type;
         this.field = field;

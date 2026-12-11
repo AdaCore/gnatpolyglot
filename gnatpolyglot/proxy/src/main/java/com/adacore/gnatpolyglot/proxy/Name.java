@@ -28,6 +28,7 @@ public class Name {
 
     /** Utility class to help Jackson serialize Names into json. */
     public static class NameJsonSerializer extends StdSerializer<Name> {
+
         protected NameJsonSerializer() {
             this(null);
         }
@@ -38,13 +39,14 @@ public class Name {
 
         @Override
         public void serialize(Name name, JsonGenerator generator, SerializerProvider provider)
-                throws IOException {
+            throws IOException {
             generator.writeString(name.name);
         }
     }
 
     /** Utility class to help Jackson deserialize Names from json. */
     public static class NameJsonDeserializer extends StdDeserializer<Name> {
+
         public NameJsonDeserializer() {
             this(null);
         }
@@ -55,7 +57,7 @@ public class Name {
 
         @Override
         public Name deserialize(JsonParser parser, DeserializationContext context)
-                throws IOException, JacksonException {
+            throws IOException, JacksonException {
             String name = parser.getText();
             return Name.fromLower(name);
         }
@@ -125,32 +127,32 @@ public class Name {
     public static Name fromCamel(String name) {
         if (!isCamel(name)) throw new BadNameSyntaxException(name + " is not in camel syntax");
         return new Name(
-                Pattern.compile("[A-Z]")
-                        .matcher(name)
-                        .replaceAll(
-                                mr -> {
-                                    return "_" + mr.group().toLowerCase();
-                                }));
+            Pattern.compile("[A-Z]")
+                .matcher(name)
+                .replaceAll(mr -> {
+                    return "_" + mr.group().toLowerCase();
+                })
+        );
     }
 
     /** Return a new name from a string using the Pascal syntax. */
     public static Name fromPascal(String name) {
         if (!isPascal(name)) throw new BadNameSyntaxException(name + " is not in Pascal syntax");
         return new Name(
-                Pattern.compile("[A-Z]")
-                        .matcher(name)
-                        .replaceAll(
-                                mr -> {
-                                    if (mr.start() == 0) return mr.group().toLowerCase();
-                                    return "_" + mr.group().toLowerCase();
-                                }));
+            Pattern.compile("[A-Z]")
+                .matcher(name)
+                .replaceAll(mr -> {
+                    if (mr.start() == 0) return mr.group().toLowerCase();
+                    return "_" + mr.group().toLowerCase();
+                })
+        );
     }
 
     /** Return a new name from a string using the Pascal syntax with additional underscores. */
     public static Name fromPascalWithUnderscore(String name) {
-        if (!isPascalWithUnderscore(name))
-            throw new BadNameSyntaxException(
-                    name + " is not in Pascal syntax with additional underescores");
+        if (!isPascalWithUnderscore(name)) throw new BadNameSyntaxException(
+            name + " is not in Pascal syntax with additional underescores"
+        );
         return new Name(name.toLowerCase());
     }
 
@@ -162,33 +164,30 @@ public class Name {
     /** Return the name with the camel syntax. */
     public String toCamel() {
         return Pattern.compile("_.")
-                .matcher(name)
-                .replaceAll(
-                        mr -> {
-                            if (mr.start() == 0) return mr.group();
-                            return String.valueOf(mr.group().charAt(1)).toUpperCase();
-                        });
+            .matcher(name)
+            .replaceAll(mr -> {
+                if (mr.start() == 0) return mr.group();
+                return String.valueOf(mr.group().charAt(1)).toUpperCase();
+            });
     }
 
     /** Return the name with the Pascal syntax. */
     public String toPascal() {
         return Pattern.compile("^.|_.")
-                .matcher(name)
-                .replaceAll(
-                        mr -> {
-                            if (mr.start() == 0) return mr.group().toUpperCase();
-                            return String.valueOf(mr.group().charAt(1)).toUpperCase();
-                        });
+            .matcher(name)
+            .replaceAll(mr -> {
+                if (mr.start() == 0) return mr.group().toUpperCase();
+                return String.valueOf(mr.group().charAt(1)).toUpperCase();
+            });
     }
 
     /** Return the name using the Pascal syntax with additional underscores. */
     public String toPascalWithUnderscore() {
         return Pattern.compile("^.|_.")
-                .matcher(name)
-                .replaceAll(
-                        mr -> {
-                            return mr.group().toUpperCase();
-                        });
+            .matcher(name)
+            .replaceAll(mr -> {
+                return mr.group().toUpperCase();
+            });
     }
 
     public String toUpper() {

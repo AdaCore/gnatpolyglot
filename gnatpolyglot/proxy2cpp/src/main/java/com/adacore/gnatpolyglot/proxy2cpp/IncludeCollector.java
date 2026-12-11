@@ -157,8 +157,9 @@ public class IncludeCollector {
     public static List<String> getIncludes(Module module, CppAPI api, boolean bodyIncludes) {
         Visitor visitor = new Visitor(api, bodyIncludes);
         visitor.visit(module);
-        return visitor.includedNames.stream()
-                .map(n -> n.join(r -> r.getLastName().toLower(), "", "_", ".h"))
-                .toList();
+        return visitor.includedNames
+            .stream()
+            .map(n -> n.join(r -> r.getLastName().toLower(), "", "_", ".h"))
+            .toList();
     }
 }

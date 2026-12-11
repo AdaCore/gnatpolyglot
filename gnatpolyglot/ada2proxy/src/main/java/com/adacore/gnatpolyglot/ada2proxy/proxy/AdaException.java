@@ -41,7 +41,11 @@ public class AdaException extends AdaDeclaration {
     private ArrayList<FunctionDecl> allocFunctions;
 
     public AdaException(
-            Name name, Libadalang.ExceptionDecl origin, Libadalang.DefiningName dn, int value) {
+        Name name,
+        Libadalang.ExceptionDecl origin,
+        Libadalang.DefiningName dn,
+        int value
+    ) {
         super(name);
         this.origin = origin;
         this.definingName = dn;
@@ -64,8 +68,8 @@ public class AdaException extends AdaDeclaration {
 
     public FullyQualifiedName getProxyFullyQualifiedName() {
         return AdaAPI.makeProxyFullyQualifiedName(definingName)
-                .getParentFullyQualifiedName()
-                .append(name);
+            .getParentFullyQualifiedName()
+            .append(name);
     }
 
     /** Create a symbol for generated member functions. */
@@ -90,45 +94,49 @@ public class AdaException extends AdaDeclaration {
             allocFunctions = new ArrayList<>();
             // Constructor with no message
             allocFunctions.add(
-                    new FunctionDecl(
-                            getProxyFullyQualifiedName()
-                                    .append(name.concat(Name.fromLower("default_alloc"))),
-                            "Generated function to alloc a " + name.toPascalWithUnderscore(),
-                            new Role(
-                                    RoleKind.ALLOC,
-                                    getProxyFullyQualifiedName().asTypeExpr(),
-                                    null),
-                            buildMemberSymbol("_Default_Alloc"),
-                            new FunctionTypeExpr(
-                                    List.of(),
-                                    getProxyFullyQualifiedName().asTypeExpr(),
-                                    Owner.USER),
-                            FunctionDecl.Visibility.PUBLIC,
-                            FunctionDecl.Overridability.FINAL,
-                            FunctionDecl.Staticness.NON_STATIC));
+                new FunctionDecl(
+                    getProxyFullyQualifiedName().append(
+                        name.concat(Name.fromLower("default_alloc"))
+                    ),
+                    "Generated function to alloc a " + name.toPascalWithUnderscore(),
+                    new Role(RoleKind.ALLOC, getProxyFullyQualifiedName().asTypeExpr(), null),
+                    buildMemberSymbol("_Default_Alloc"),
+                    new FunctionTypeExpr(
+                        List.of(),
+                        getProxyFullyQualifiedName().asTypeExpr(),
+                        Owner.USER
+                    ),
+                    FunctionDecl.Visibility.PUBLIC,
+                    FunctionDecl.Overridability.FINAL,
+                    FunctionDecl.Staticness.NON_STATIC
+                )
+            );
 
             // Constructor with message
             allocFunctions.add(
-                    new FunctionDecl(
-                            getProxyFullyQualifiedName()
-                                    .append(name.concat(Name.fromLower("default_alloc_message"))),
-                            "Generated function to alloc a " + name.toPascalWithUnderscore(),
-                            new Role(
-                                    RoleKind.ALLOC,
-                                    getProxyFullyQualifiedName().asTypeExpr(),
-                                    null),
-                            buildMemberSymbol("_Default_Alloc_Message"),
-                            new FunctionTypeExpr(
-                                    List.of(
-                                            new Parameter(
-                                                    Name.fromLower("what"),
-                                                    NativeType.STRING.typeExpr.makeReference(true),
-                                                    new Transfer(RequiredOwner.ANY))),
-                                    getProxyFullyQualifiedName().asTypeExpr(),
-                                    Owner.USER),
-                            FunctionDecl.Visibility.PUBLIC,
-                            FunctionDecl.Overridability.FINAL,
-                            FunctionDecl.Staticness.NON_STATIC));
+                new FunctionDecl(
+                    getProxyFullyQualifiedName().append(
+                        name.concat(Name.fromLower("default_alloc_message"))
+                    ),
+                    "Generated function to alloc a " + name.toPascalWithUnderscore(),
+                    new Role(RoleKind.ALLOC, getProxyFullyQualifiedName().asTypeExpr(), null),
+                    buildMemberSymbol("_Default_Alloc_Message"),
+                    new FunctionTypeExpr(
+                        List.of(
+                            new Parameter(
+                                Name.fromLower("what"),
+                                NativeType.STRING.typeExpr.makeReference(true),
+                                new Transfer(RequiredOwner.ANY)
+                            )
+                        ),
+                        getProxyFullyQualifiedName().asTypeExpr(),
+                        Owner.USER
+                    ),
+                    FunctionDecl.Visibility.PUBLIC,
+                    FunctionDecl.Overridability.FINAL,
+                    FunctionDecl.Staticness.NON_STATIC
+                )
+            );
         }
         return allocFunctions;
     }

@@ -17,7 +17,6 @@ import com.adacore.gnatpolyglot.proxy.TypeWorker;
  * stringType.
  */
 public interface RustTypeWorker<T> extends TypeWorker<T> {
-
     @Override
     default T charType(TypeExpr type) {
         return numberType(type);
@@ -48,5 +47,5 @@ public interface RustTypeWorker<T> extends TypeWorker<T> {
      * reference-to-reference and void-reference are unreachable.
      */
     interface SubreferenceTypeWorker<T>
-            extends RustTypeWorker<T>, TypeWorker.SubreferenceTypeWorker<T> {}
+        extends RustTypeWorker<T>, TypeWorker.SubreferenceTypeWorker<T> {}
 }

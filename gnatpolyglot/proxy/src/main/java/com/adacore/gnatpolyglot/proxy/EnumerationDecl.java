@@ -12,15 +12,17 @@ import java.util.List;
 
 /** Represent enumeration type declarations. */
 public class EnumerationDecl extends TypeDecl {
+
     /** List of all enumeration items. */
     @JsonProperty("items")
     public final List<EnumItem> items;
 
     @JsonCreator
     public EnumerationDecl(
-            @JsonProperty(value = "name", required = true) FullyQualifiedName name,
-            @JsonProperty(value = "doc", required = true) String doc,
-            @JsonProperty(value = "items", required = true) List<EnumItem> items) {
+        @JsonProperty(value = "name", required = true) FullyQualifiedName name,
+        @JsonProperty(value = "doc", required = true) String doc,
+        @JsonProperty(value = "items", required = true) List<EnumItem> items
+    ) {
         super(name, doc);
         this.items = items;
     }

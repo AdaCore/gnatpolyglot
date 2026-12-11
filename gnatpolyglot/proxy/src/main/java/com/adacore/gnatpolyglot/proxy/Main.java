@@ -6,5 +6,6 @@
 package com.adacore.gnatpolyglot.proxy;
 
 public class Main {
+
     public static void main(String[] args) throws Exception {}
 }

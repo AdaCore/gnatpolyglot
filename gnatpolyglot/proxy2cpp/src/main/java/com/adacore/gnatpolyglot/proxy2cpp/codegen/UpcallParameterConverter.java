@@ -46,84 +46,91 @@ public class UpcallParameterConverter {
         @Override
         public String numberType(TypeExpr type) {
             return new StringBuilder(cppTypename)
-                    .append(" ")
-                    .append(valueName)
-                    .append(" = ")
-                    .append(CppGenerator.makeStaticCast(cppTypename, argName))
-                    .toString();
+                .append(" ")
+                .append(valueName)
+                .append(" = ")
+                .append(CppGenerator.makeStaticCast(cppTypename, argName))
+                .toString();
         }
 
         @Override
         public String arrayType(TypeExpr type) {
             return new StringBuilder(api.cppReturnTypename(type.makeReference(false)))
-                    .append(" ")
-                    .append(valueName)
-                    .append(" = ")
-                    .append(CppGenerator.makeView(cppTypename, argName))
-                    .toString();
+                .append(" ")
+                .append(valueName)
+                .append(" = ")
+                .append(CppGenerator.makeView(cppTypename, argName))
+                .toString();
         }
 
         @Override
         public String classType(TypeExpr type) {
             String bufferName = getBufferValue(argName);
-            CharSequence objectConstruction =
-                    api.instantiateObject(
-                            type,
-                            CppGenerator.makeConstCast(api.cTypename(type), argName).toString());
+            CharSequence objectConstruction = api.instantiateObject(
+                type,
+                CppGenerator.makeConstCast(api.cTypename(type), argName).toString()
+            );
             // Build a polyglot_ptr, library owned: We can't know for sure if a view can hold the
             // value since the pointer may require identification.
             String ptrHolder = "___" + argName;
             String pointerTypename = api.cppTypename(type.makePointer(false, false));
             String referenceTypename = api.cppTypename(type.makeReference(false));
             return new StringBuilder(cppTypename)
-                    .append(" *")
-                    .append(ptrHolder)
-                    .append(" = ")
-                    .append(objectConstruction)
-                    .append(";")
-                    .append(pointerTypename)
-                    .append(" ")
-                    .append(bufferName)
-                    .append(" = ")
-                    .append(
-                            CppGenerator.makeCall(
-                                    pointerTypename,
-                                    List.of(
-                                            ptrHolder,
-                                            CppGenerator.makeTernary(
-                                                    ptrHolder + "->is_shadow()",
-                                                    api.cppOwner(Owner.STATIC),
-                                                    api.cppOwner(Owner.LIBRARY)))))
-                    .append(";")
-                    .append(referenceTypename)
-                    .append(" ")
-                    .append(valueName)
-                    .append(" = ")
-                    .append(CppGenerator.deref(bufferName))
-                    .toString();
+                .append(" *")
+                .append(ptrHolder)
+                .append(" = ")
+                .append(objectConstruction)
+                .append(";")
+                .append(pointerTypename)
+                .append(" ")
+                .append(bufferName)
+                .append(" = ")
+                .append(
+                    CppGenerator.makeCall(
+                        pointerTypename,
+                        List.of(
+                            ptrHolder,
+                            CppGenerator.makeTernary(
+                                ptrHolder + "->is_shadow()",
+                                api.cppOwner(Owner.STATIC),
+                                api.cppOwner(Owner.LIBRARY)
+                            )
+                        )
+                    )
+                )
+                .append(";")
+                .append(referenceTypename)
+                .append(" ")
+                .append(valueName)
+                .append(" = ")
+                .append(CppGenerator.deref(bufferName))
+                .toString();
         }
 
         @Override
         public String pointerType(TypeExpr type) {
             TypeExpr pointedType = type.pointedType();
-            CharSequence objectConstruction =
-                    api.instantiateObject(pointedType, argName, type.isConst());
+            CharSequence objectConstruction = api.instantiateObject(
+                pointedType,
+                argName,
+                type.isConst()
+            );
             return new StringBuilder(cppTypename)
-                    .append(" ")
-                    .append(valueName)
-                    .append(" = ")
-                    .append(CppGenerator.makeCall(cppTypename, List.of(objectConstruction)))
-                    .toString();
+                .append(" ")
+                .append(valueName)
+                .append(" = ")
+                .append(CppGenerator.makeCall(cppTypename, List.of(objectConstruction)))
+                .toString();
         }
 
         @Override
         public String functionType(TypeExpr type) {
             return new StringBuilder(cppTypename)
-                    .append(" ")
-                    .append(valueName)
-                    .append(" = ")
-                    .append(api.buildUpcallLambda((FunctionTypeExpr) type, argName))
-                    .toString();
+                .append(" ")
+                .append(valueName)
+                .append(" = ")
+                .append(api.buildUpcallLambda((FunctionTypeExpr) type, argName))
+                .toString();
         }
 
         @Override
@@ -134,7 +141,6 @@ public class UpcallParameterConverter {
         @Override
         public String refType(TypeExpr refType) {
             return new CppTypeWorker.SubreferenceTypeWorker<String>() {
-
                 @Override
                 public ProxyContext getContext() {
                     return api.getContext();
@@ -143,23 +149,26 @@ public class UpcallParameterConverter {
                 @Override
                 public String numberType(TypeExpr type) {
                     return new StringBuilder(cppTypename)
-                            .append(" ")
-                            .append(valueName)
-                            .append(" = ")
-                            .append(CppGenerator.deref(argName))
-                            .toString();
+                        .append(" ")
+                        .append(valueName)
+                        .append(" = ")
+                        .append(CppGenerator.deref(argName))
+                        .toString();
                 }
 
                 @Override
                 public String enumType(TypeExpr type) {
                     return new StringBuilder(cppTypename)
-                            .append(" ")
-                            .append(valueName)
-                            .append(" = ")
-                            .append(
-                                    CppGenerator.makeReinterpretCast(
-                                            cppTypename, CppGenerator.deref(argName)))
-                            .toString();
+                        .append(" ")
+                        .append(valueName)
+                        .append(" = ")
+                        .append(
+                            CppGenerator.makeReinterpretCast(
+                                cppTypename,
+                                CppGenerator.deref(argName)
+                            )
+                        )
+                        .toString();
                 }
 
                 @Override
@@ -182,34 +191,34 @@ public class UpcallParameterConverter {
                     // `void *` type, while in reality it is a `polyglot_array*`. api.cTypename will
                     // only return the `polyglot_array` typename, so we must transform this to a
                     // pointer.
-                    String bufferTypename =
-                            api.cTypename(type)
-                                    .concat(getContext().isStringOrArray(pointedType) ? "*" : "");
+                    String bufferTypename = api
+                        .cTypename(type)
+                        .concat(getContext().isStringOrArray(pointedType) ? "*" : "");
 
                     String bufferName = getBufferValue(argName);
                     CharSequence bufferAccess = bufferName;
-                    StringBuilder builder =
-                            new StringBuilder(bufferTypename)
-                                    .append(" ")
-                                    .append(bufferName)
-                                    .append(" = ");
+                    StringBuilder builder = new StringBuilder(bufferTypename)
+                        .append(" ")
+                        .append(bufferName)
+                        .append(" = ");
                     if (getContext().isStringOrArray(pointedType)) {
                         builder.append(CppGenerator.makeStaticCast(bufferTypename, argName));
                         bufferAccess = CppGenerator.deref(bufferName);
                     } else {
                         builder.append(CppGenerator.deref(argName));
                     }
-                    CharSequence objectConstruction =
-                            api.instantiateObject(
-                                    pointedType, bufferAccess.toString(), type.isConst());
-                    builder.append(";\n")
-                            .append(cppTypename)
-                            .append(" ")
-                            .append(valueName)
-                            .append(" = ")
-                            .append(
-                                    CppGenerator.makeCall(
-                                            cppTypename, List.of(objectConstruction)));
+                    CharSequence objectConstruction = api.instantiateObject(
+                        pointedType,
+                        bufferAccess.toString(),
+                        type.isConst()
+                    );
+                    builder
+                        .append(";\n")
+                        .append(cppTypename)
+                        .append(" ")
+                        .append(valueName)
+                        .append(" = ")
+                        .append(CppGenerator.makeCall(cppTypename, List.of(objectConstruction)));
 
                     return builder.toString();
                 }
@@ -217,10 +226,12 @@ public class UpcallParameterConverter {
                 @Override
                 public String functionType(TypeExpr type) {
                     throw new UnsupportedOperationException(
-                            "Unreachable: non-cv function type references in upcalls are not"
-                                    + " supported.");
+                        "Unreachable: non-cv function type references in upcalls are not"
+                            + " supported."
+                    );
                 }
-            }.apply(refType.referencedType());
+            }
+                .apply(refType.referencedType());
         }
     }
 
@@ -242,11 +253,12 @@ public class UpcallParameterConverter {
             String dataName = getConverterValue(argName);
             builder.append("*");
             if (api.getContext().isStringOrArray(ptr.typeExpr)) builder.append("__");
-            builder.append(argName)
-                    .append(" = ")
-                    .append(dataName)
-                    .append(".get() == nullptr ? ")
-                    .append(api.nullValue(ptr));
+            builder
+                .append(argName)
+                .append(" = ")
+                .append(dataName)
+                .append(".get() == nullptr ? ")
+                .append(api.nullValue(ptr));
             builder.append(" : ").append(dataName).append("->data_();");
         }
         return builder.toString();

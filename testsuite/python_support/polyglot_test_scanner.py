@@ -1,12 +1,13 @@
 import os
-import subprocess
-import sys
-import yaml
 
 from e3.fs import mkdir
 
 from utils import (
-    ScannerConfig, compile_lib, run_proxy_validator, run_scanner, get_proxy_lib_file
+    ScannerConfig,
+    compile_lib,
+    run_proxy_validator,
+    run_scanner,
+    get_proxy_lib_file,
 )
 
 env = os.environ
@@ -32,7 +33,8 @@ run_proxy_validator(os.path.join(proxy_location, "proxy.json"))
 # Try to compile the proxy library
 print("Trying to compile the library...")
 compile_lib(cfg.input_lang, cfg.project_file, cfg.input_lib_flags)
-compile_lib(cfg.input_lang,
+compile_lib(
+    cfg.input_lang,
     get_proxy_lib_file(cfg.input_lang, proxy_location),
     cfg.output_lib_flags,
 )

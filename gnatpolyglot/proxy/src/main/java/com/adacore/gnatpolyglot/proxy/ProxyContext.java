@@ -19,6 +19,7 @@ public class ProxyContext {
 
     /** Class to store the member function of a type. */
     public static class FunctionMembersEntry {
+
         /** Functions to allocate the type. */
         public ArrayList<FunctionDecl> allocFunctions = new ArrayList<>();
 
@@ -115,9 +116,11 @@ public class ProxyContext {
     }
 
     public boolean isStringType(TypeExpr typeExpr) {
-        return typeExpr instanceof NameTypeExpr name
-                && getTypeDecl(name.name) instanceof NativeTypeDecl nativeType
-                && nativeType.equals(NativeType.STRING.declaration);
+        return (
+            typeExpr instanceof NameTypeExpr name
+            && getTypeDecl(name.name) instanceof NativeTypeDecl nativeType
+            && nativeType.equals(NativeType.STRING.declaration)
+        );
     }
 
     public boolean isStringOrArray(TypeExpr typeExpr) {
@@ -125,10 +128,12 @@ public class ProxyContext {
     }
 
     public boolean isNativeScalar(TypeExpr typeExpr) {
-        return typeExpr instanceof NameTypeExpr name
-                && (getTypeDecl(name.name) instanceof EnumerationDecl
-                        || getTypeDecl(name.name) instanceof NativeTypeDecl nativeType
-                                && !nativeType.equals(NativeType.STRING.declaration));
+        return (
+            typeExpr instanceof NameTypeExpr name
+            && (getTypeDecl(name.name) instanceof EnumerationDecl
+                || (getTypeDecl(name.name) instanceof NativeTypeDecl nativeType
+                    && !nativeType.equals(NativeType.STRING.declaration)))
+        );
     }
 
     public boolean isClassType(TypeExpr typeExpr) {
@@ -136,8 +141,9 @@ public class ProxyContext {
     }
 
     public boolean isException(TypeExpr typeExpr) {
-        return typeExpr instanceof NameTypeExpr name
-                && getTypeDecl(name.name) instanceof ExceptionDecl;
+        return (
+            typeExpr instanceof NameTypeExpr name && getTypeDecl(name.name) instanceof ExceptionDecl
+        );
     }
 
     /**
@@ -145,9 +151,11 @@ public class ProxyContext {
      * user.
      */
     public boolean requiresIdentification(TypeExpr typeExpr) {
-        return typeExpr.isName()
-                && getTypeDecl(typeExpr.getName()) instanceof ClassDecl c
-                && c.identificator != null;
+        return (
+            typeExpr.isName()
+            && getTypeDecl(typeExpr.getName()) instanceof ClassDecl c
+            && c.identificator != null
+        );
     }
 
     /** Return a list of all the child type of the class, direct and indirect. */
@@ -155,21 +163,23 @@ public class ProxyContext {
         List<ClassDecl> directChilds = childTypes.get(classDecl);
         if (directChilds == null) {
             // Get all the direct childs of the class and register it.
-            directChilds =
-                    types.values().stream()
-                            .filter(
-                                    t ->
-                                            t instanceof ClassDecl c
-                                                    && c.parent != null
-                                                    && getTypeDecl(c.parent).equals(classDecl))
-                            .map(ClassDecl.class::cast)
-                            .toList();
+            directChilds = types
+                .values()
+                .stream()
+                .filter(
+                    t ->
+                        t instanceof ClassDecl c
+                        && c.parent != null
+                        && getTypeDecl(c.parent).equals(classDecl)
+                )
+                .map(ClassDecl.class::cast)
+                .toList();
             childTypes.put(classDecl, directChilds);
         }
         // Aggregate the child types recursively.
         return Stream.concat(
-                        directChilds.stream(),
-                        directChilds.stream().flatMap(c -> getChildTypes(c).stream()))
-                .toList();
+            directChilds.stream(),
+            directChilds.stream().flatMap(c -> getChildTypes(c).stream())
+        ).toList();
     }
 }

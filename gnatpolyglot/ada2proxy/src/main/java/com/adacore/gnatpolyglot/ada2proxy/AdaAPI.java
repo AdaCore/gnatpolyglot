@@ -82,8 +82,9 @@ public class AdaAPI extends LanguageAPI {
 
     /** Create a unique temporary name, in the form of `{name}_{suffix}_{unique_number}`. */
     public String makeTemp(Name name, String suffix) {
-        return makeTempName(name.concat(Name.fromPascalWithUnderscore(suffix)))
-                .toPascalWithUnderscore();
+        return makeTempName(
+            name.concat(Name.fromPascalWithUnderscore(suffix))
+        ).toPascalWithUnderscore();
     }
 
     /**
@@ -119,7 +120,11 @@ public class AdaAPI extends LanguageAPI {
     public static FullyQualifiedName makeProxyFullyQualifiedName(Libadalang.DefiningName dn) {
         Libadalang.Symbol[] symbols = dn.pFullyQualifiedNameArray();
         return new FullyQualifiedName(
-                Stream.of(symbols).map(s -> s.text).map(s -> functionProxyName(s)).toList());
+            Stream.of(symbols)
+                .map(s -> s.text)
+                .map(s -> functionProxyName(s))
+                .toList()
+        );
     }
 
     /** Create a {@link FullyQualifiedName} to ``decl``, or its parent if ``onlyParent`` is true. */
@@ -132,7 +137,11 @@ public class AdaAPI extends LanguageAPI {
         }
         Libadalang.Symbol[] symbols = decl.pFullyQualifiedNameArray(false);
         return new FullyQualifiedName(
-                Stream.of(symbols).map(s -> s.text).map(s -> functionProxyName(s)).toList());
+            Stream.of(symbols)
+                .map(s -> s.text)
+                .map(s -> functionProxyName(s))
+                .toList()
+        );
     }
 
     /** Create a {@link TypeExpr} to ``decl``. */
@@ -146,29 +155,29 @@ public class AdaAPI extends LanguageAPI {
                 Libadalang.BaseSubpSpec spec = Callback.getSpec(typeDecl);
                 BaseTypeDecl returnType = spec.pReturnType(spec);
                 return new FunctionTypeExpr(
-                        Arrays.stream(spec.pFormalParams())
-                                .map(
-                                        name -> {
-                                            Libadalang.BaseFormalParamDecl param =
-                                                    (Libadalang.BaseFormalParamDecl)
-                                                            name.pBasicDecl();
-                                            Libadalang.BaseTypeDecl type = param.pFormalType(param);
-                                            return AdaProxyTranslator.makeParameter(
-                                                    getName(name),
-                                                    type,
-                                                    SubpParam.isOutMode(param),
-                                                    AdaVisitor.getTransfer(type));
-                                        })
-                                .toList(),
-                        makeTypeExpr(returnType),
-                        AdaVisitor.getReturnOwner(returnType));
+                    Arrays.stream(spec.pFormalParams())
+                        .map(name -> {
+                            Libadalang.BaseFormalParamDecl param =
+                                (Libadalang.BaseFormalParamDecl) name.pBasicDecl();
+                            Libadalang.BaseTypeDecl type = param.pFormalType(param);
+                            return AdaProxyTranslator.makeParameter(
+                                getName(name),
+                                type,
+                                SubpParam.isOutMode(param),
+                                AdaVisitor.getTransfer(type)
+                            );
+                        })
+                        .toList(),
+                    makeTypeExpr(returnType),
+                    AdaVisitor.getReturnOwner(returnType)
+                );
             } else if (typeDecl.pIsAccessType(Libadalang.AdaNode.NONE)) {
                 Libadalang.TypeDecl rootType = (Libadalang.TypeDecl) typeDecl.pRootType(decl);
                 Libadalang.AccessDef accessDef = (Libadalang.AccessDef) rootType.fTypeDef();
                 boolean hasNonNull = accessDef.fHasNotNull().pAsBool();
                 boolean hasConst = false;
-                if (rootType.fTypeDef() instanceof Libadalang.TypeAccessDef access)
-                    hasConst = access.fHasConstant().pAsBool();
+                if (rootType.fTypeDef() instanceof Libadalang.TypeAccessDef access) hasConst =
+                    access.fHasConstant().pAsBool();
                 return makeTypeExpr(typeDecl.pAccessedType(decl)).makePointer(hasConst, hasNonNull);
             }
         }
@@ -192,8 +201,9 @@ public class AdaAPI extends LanguageAPI {
         // that `bTypeDecl` not the `Standard.Boolean` type before getting its root type.
         //
         // This does not apply to other native types.
-        if (baseTypeDecl.pBaseSubtype(baseTypeDecl).equals(baseTypeDecl.pBoolType()))
-            return NativeType.BOOL;
+        if (
+            baseTypeDecl.pBaseSubtype(baseTypeDecl).equals(baseTypeDecl.pBoolType())
+        ) return NativeType.BOOL;
 
         baseTypeDecl = baseTypeDecl.pRootType(baseTypeDecl);
 
@@ -207,29 +217,36 @@ public class AdaAPI extends LanguageAPI {
                     if (typeDecl.fTypeDef() instanceof Libadalang.SignedIntTypeDef) {
                         Libadalang.DiscreteRange range = typeDecl.pDiscreteRange();
                         int bitLength =
-                                Math.max(
-                                                range.lowBound.pEvalAsInt().bitLength(),
-                                                range.highBound.pEvalAsInt().bitLength())
-                                        + 1;
+                            Math.max(
+                                range.lowBound.pEvalAsInt().bitLength(),
+                                range.highBound.pEvalAsInt().bitLength()
+                            )
+                            + 1;
                         if (bitLength <= 8) return NativeType.SINT8;
                         if (bitLength <= 16) return NativeType.SINT16;
                         if (bitLength <= 32) return NativeType.SINT32;
                         if (bitLength <= 64) return NativeType.SINT64;
                         if (bitLength <= 128) return NativeType.SINT128;
                         throw new UnbindableDeclException(
-                                typeDecl, "Unsupported integer size (%s)".formatted(bitLength));
+                            typeDecl,
+                            "Unsupported integer size (%s)".formatted(bitLength)
+                        );
                     }
                     if (typeDecl.fTypeDef() instanceof Libadalang.ModIntTypeDef) {
                         Libadalang.DiscreteRange range = typeDecl.pDiscreteRange();
-                        int bitLength =
-                                range.highBound.pEvalAsInt().subtract(BigInteger.ONE).bitLength();
+                        int bitLength = range.highBound
+                            .pEvalAsInt()
+                            .subtract(BigInteger.ONE)
+                            .bitLength();
                         if (bitLength <= 8) return NativeType.UINT8;
                         if (bitLength <= 16) return NativeType.UINT16;
                         if (bitLength <= 32) return NativeType.UINT32;
                         if (bitLength <= 64) return NativeType.UINT64;
                         if (bitLength <= 128) return NativeType.UINT128;
                         throw new UnbindableDeclException(
-                                typeDecl, "Unsupported integer size (%s)".formatted(bitLength));
+                            typeDecl,
+                            "Unsupported integer size (%s)".formatted(bitLength)
+                        );
                     }
                 } catch (Libadalang.LangkitException e) {
                     throw new UnbindableDeclException(baseTypeDecl, e.getLocalizedMessage());
@@ -283,13 +300,13 @@ public class AdaAPI extends LanguageAPI {
      * gpr project file.
      */
     public String getProxyInterfaces(List<Package> packages) {
-        return packages.stream()
-                .flatMap(
-                        p -> {
-                            return Stream.of(AdaAPI.toAdaFilename(p, ".ads").toString());
-                        })
-                .map(s -> "\"%s\"".formatted(s))
-                .collect(Collectors.joining(", "));
+        return packages
+            .stream()
+            .flatMap(p -> {
+                return Stream.of(AdaAPI.toAdaFilename(p, ".ads").toString());
+            })
+            .map(s -> "\"%s\"".formatted(s))
+            .collect(Collectors.joining(", "));
     }
 
     /** Return name with the correct Ada syntax with ``_Proxy`` as a suffix. */
@@ -331,8 +348,8 @@ public class AdaAPI extends LanguageAPI {
             pack = gen.fPackageDecl();
         } else pack = (Libadalang.BasePackageDecl) type.pParentBasicDecl();
         return Package.getProxyUnitName(pack)
-                .concat(".")
-                .concat(type.pRelativeName().getText() + "_Classwide");
+            .concat(".")
+            .concat(type.pRelativeName().getText() + "_Classwide");
     }
 
     /**
@@ -340,8 +357,9 @@ public class AdaAPI extends LanguageAPI {
      */
     public String cInterfaceParamTypename(Libadalang.BaseFormalParamDecl p) {
         // If the parameter has a Out mode, it is a reference and will be passed as an address.
-        if (SubpParam.isOutMode(p) && !p.pFormalType(p).pIsArrayType(Libadalang.AdaNode.NONE))
-            return "System.Address";
+        if (
+            SubpParam.isOutMode(p) && !p.pFormalType(p).pIsArrayType(Libadalang.AdaNode.NONE)
+        ) return "System.Address";
         else return cInterfaceTypename(p.pFormalType(p));
     }
 
@@ -353,33 +371,36 @@ public class AdaAPI extends LanguageAPI {
     /** {@link Libadalang.BaseSubpSpec} variant of {@link #cInterfaceParameters(Subprogram)}. */
     public String cInterfaceParameters(Libadalang.BaseSubpSpec spec) {
         return Arrays.stream(spec.pFormalParams())
-                .map(
-                        (p -> {
-                            Libadalang.BaseFormalParamDecl param =
-                                    (Libadalang.BaseFormalParamDecl) p.pBasicDecl();
-                            StringBuilder argBuilder = new StringBuilder();
-                            argBuilder
-                                    .append(argName(AdaAPI.getName(p)))
-                                    .append(": ")
-                                    .append(cInterfaceParamTypename(param));
-                            return argBuilder.toString();
-                        }))
-                .collect(Collectors.joining("; "));
+            .map(
+                (p -> {
+                        Libadalang.BaseFormalParamDecl param =
+                            (Libadalang.BaseFormalParamDecl) p.pBasicDecl();
+                        StringBuilder argBuilder = new StringBuilder();
+                        argBuilder
+                            .append(argName(AdaAPI.getName(p)))
+                            .append(": ")
+                            .append(cInterfaceParamTypename(param));
+                        return argBuilder.toString();
+                    })
+            )
+            .collect(Collectors.joining("; "));
     }
 
     /** Build a string containing the parameter specifications of a subprogram. */
     public String cInterfaceParameters(Subprogram subp) {
-        return subp.parameters.stream()
-                .map(
-                        (p -> {
-                            StringBuilder argBuilder = new StringBuilder();
-                            argBuilder
-                                    .append(argName(p.name))
-                                    .append(": ")
-                                    .append(cInterfaceParamTypename(p));
-                            return argBuilder.toString();
-                        }))
-                .collect(Collectors.joining("; "));
+        return subp.parameters
+            .stream()
+            .map(
+                (p -> {
+                        StringBuilder argBuilder = new StringBuilder();
+                        argBuilder
+                            .append(argName(p.name))
+                            .append(": ")
+                            .append(cInterfaceParamTypename(p));
+                        return argBuilder.toString();
+                    })
+            )
+            .collect(Collectors.joining("; "));
     }
 
     /**
@@ -389,43 +410,45 @@ public class AdaAPI extends LanguageAPI {
     public String cInterfaceParameters(Record rec, FunctionDecl function) {
         StringBuilder res = new StringBuilder();
         res.append(
-                function.type.parameters.stream()
-                        .map(
-                                p -> {
-                                    // Get the component corresponding to the constuctor's argument.
-                                    Component component = rec.getComponent(p.name);
-                                    StringBuilder argBuilder = new StringBuilder();
-                                    argBuilder.append(argName(p.name)).append(" : ");
-                                    // When the component does not exist, it means we could be
-                                    // dealing with either the ``vtable`` or ``self`` argument of
-                                    // shadow types constructors which are non-null const void
-                                    // pointers.
-                                    if (component != null) {
-                                        argBuilder.append(cInterfaceTypename(component.getType()));
-                                    } else if (p.type.equals(
-                                            NativeType.VOID.typeExpr.makePointer(true, true))) {
-                                        argBuilder.append("System.Address");
-                                    } else {
-                                        throw new IllegalArgumentException(
-                                                "Illegal constructor argument");
-                                    }
+            function.type.parameters
+                .stream()
+                .map(p -> {
+                    // Get the component corresponding to the constuctor's argument.
+                    Component component = rec.getComponent(p.name);
+                    StringBuilder argBuilder = new StringBuilder();
+                    argBuilder.append(argName(p.name)).append(" : ");
+                    // When the component does not exist, it means we could be
+                    // dealing with either the ``vtable`` or ``self`` argument of
+                    // shadow types constructors which are non-null const void
+                    // pointers.
+                    if (component != null) {
+                        argBuilder.append(cInterfaceTypename(component.getType()));
+                    } else if (p.type.equals(NativeType.VOID.typeExpr.makePointer(true, true))) {
+                        argBuilder.append("System.Address");
+                    } else {
+                        throw new IllegalArgumentException("Illegal constructor argument");
+                    }
 
-                                    return argBuilder.toString();
-                                })
-                        .collect(Collectors.joining("; ")));
+                    return argBuilder.toString();
+                })
+                .collect(Collectors.joining("; "))
+        );
         if (function.role.kind == RoleKind.SHADOW_ALLOC) {
-            res.append(!res.isEmpty() ? ";" : "")
-                    .append(
-                            "Self_Data_Arg: System.Address; Self_Arg : System.Address; Vtable_Arg :"
-                                    + " System.Address");
+            res
+                .append(!res.isEmpty() ? ";" : "")
+                .append(
+                    "Self_Data_Arg: System.Address; Self_Arg : System.Address; Vtable_Arg :"
+                        + " System.Address"
+                );
         }
         return res.toString();
     }
 
     /** Create a string that refers to the type pointed by typeExpr as an access type. */
     public String asAccess(Libadalang.BaseTypeDecl typeDecl) {
-        if (typeDecl.pIsAccessType(Libadalang.AdaNode.NONE))
-            return typeDecl.pRelativeName().getText();
+        if (typeDecl.pIsAccessType(Libadalang.AdaNode.NONE)) return typeDecl
+            .pRelativeName()
+            .getText();
         else return typeDecl.pRelativeName().getText() + "_Access";
     }
 
@@ -434,7 +457,11 @@ public class AdaAPI extends LanguageAPI {
      * C API, to the `type` Ada type.
      */
     public String makeParamConversion(
-            Name name, Libadalang.BaseTypeDecl type, boolean isOutMode, boolean isAliased) {
+        Name name,
+        Libadalang.BaseTypeDecl type,
+        boolean isOutMode,
+        boolean isAliased
+    ) {
         return paramConverter.build(name, type, isOutMode, isAliased);
     }
 
@@ -461,7 +488,11 @@ public class AdaAPI extends LanguageAPI {
      */
     public String makeParamConversion(SubpParam param) {
         return makeParamConversion(
-                param.name, param.getType(), param.isOutMode(), param.isAliased());
+            param.name,
+            param.getType(),
+            param.isOutMode(),
+            param.isAliased()
+        );
     }
 
     /**
@@ -470,27 +501,34 @@ public class AdaAPI extends LanguageAPI {
      */
     public String makeParamConversion(Libadalang.DefiningName paramName) {
         Libadalang.BaseFormalParamDecl paramDecl =
-                (Libadalang.BaseFormalParamDecl) paramName.pBasicDecl();
+            (Libadalang.BaseFormalParamDecl) paramName.pBasicDecl();
         return makeParamConversion(
-                getName(paramName),
-                paramDecl.pFormalType(paramDecl),
-                SubpParam.isOutMode(paramDecl),
-                SubpParam.isAliased(paramDecl));
+            getName(paramName),
+            paramDecl.pFormalType(paramDecl),
+            SubpParam.isOutMode(paramDecl),
+            SubpParam.isAliased(paramDecl)
+        );
     }
 
     /** Create a string to call a function from the proxy. */
     public String call(Libadalang.BaseSubpSpec spec, String name) {
         return AdaGenerator.makeCall(
-                        name,
-                        Arrays.stream(spec.pFormalParams()).map(p -> getParamForCall(p)).toList())
-                .toString();
+            name,
+            Arrays.stream(spec.pFormalParams())
+                .map(p -> getParamForCall(p))
+                .toList()
+        ).toString();
     }
 
     /** Create a string to call a function from the proxy. */
     public String call(Subprogram subp, String localName) {
         return AdaGenerator.makeCall(
-                        localName, subp.parameters.stream().map(p -> getParamForCall(p)).toList())
-                .toString();
+            localName,
+            subp.parameters
+                .stream()
+                .map(p -> getParamForCall(p))
+                .toList()
+        ).toString();
     }
 
     /**
@@ -498,7 +536,7 @@ public class AdaAPI extends LanguageAPI {
      */
     public String getParamForCall(Libadalang.DefiningName paramName) {
         Libadalang.BaseFormalParamDecl paramDecl =
-                (Libadalang.BaseFormalParamDecl) paramName.pBasicDecl();
+            (Libadalang.BaseFormalParamDecl) paramName.pBasicDecl();
         BaseTypeDecl type = paramDecl.pFormalType(paramDecl);
         String valueName = valueName(getName(paramName));
         if (type.pIsArrayType(Libadalang.AdaNode.NONE)) {
@@ -521,8 +559,8 @@ public class AdaAPI extends LanguageAPI {
         String valueName = valueName(param.name);
         if (type.pIsArrayType(Libadalang.AdaNode.NONE)) {
             return AdaGenerator.makeCast(type, valueName)
-                    .append("'Unrestricted_Access.all")
-                    .toString();
+                .append("'Unrestricted_Access.all")
+                .toString();
         }
         return valueName;
     }
@@ -543,10 +581,12 @@ public class AdaAPI extends LanguageAPI {
     /** Return the type that must be used when returning from a getter. */
     public String getterReturnTypename(Libadalang.BaseTypeDecl type) {
         if (AdaTypeMatcher.isAccessToSubp(type)) return cInterfaceTypename(type);
-        if (AdaTypeMatcher.isArrayAccess(type))
-            return cInterfaceTypename(type.pAccessedType(Libadalang.AdaNode.NONE));
-        if (type.pIsArrayType(Libadalang.AdaNode.NONE))
-            return "GNATpolyglot.Ada.Arrays.Polyglot_Array";
+        if (AdaTypeMatcher.isArrayAccess(type)) return cInterfaceTypename(
+            type.pAccessedType(Libadalang.AdaNode.NONE)
+        );
+        if (
+            type.pIsArrayType(Libadalang.AdaNode.NONE)
+        ) return "GNATpolyglot.Ada.Arrays.Polyglot_Array";
         return "System.Address";
     }
 
@@ -597,7 +637,8 @@ public class AdaAPI extends LanguageAPI {
                 throw new IllegalArgumentException("Ada has no ``void`` type.");
             default:
                 throw new UnsupportedOperationException(
-                        nativeType.toString() + " is not handled yet");
+                    nativeType.toString() + " is not handled yet"
+                );
         }
     }
 
@@ -606,10 +647,12 @@ public class AdaAPI extends LanguageAPI {
         NativeType nativeType = checkNativeType(typeDecl);
         if (nativeType != null) return cInterfaceNativeTypename(nativeType);
         if (AdaTypeMatcher.isAccessToSubp(typeDecl)) return "GNATpolyglot.Callback_Data";
-        if (AdaTypeMatcher.isArrayAccess(typeDecl))
-            return cInterfaceTypename(typeDecl.pAccessedType(typeDecl));
-        if (typeDecl.pIsArrayType(Libadalang.AdaNode.NONE))
-            return "GNATpolyglot.Ada.Arrays.Polyglot_Array";
+        if (AdaTypeMatcher.isArrayAccess(typeDecl)) return cInterfaceTypename(
+            typeDecl.pAccessedType(typeDecl)
+        );
+        if (
+            typeDecl.pIsArrayType(Libadalang.AdaNode.NONE)
+        ) return "GNATpolyglot.Ada.Arrays.Polyglot_Array";
         if (AdaTypeMatcher.isReturnedAsAddress(typeDecl)) return "System.Address";
         if (AdaTypeMatcher.isEnum(typeDecl)) return cInterfaceNativeTypename(NativeType.SINT32);
 
@@ -628,14 +671,16 @@ public class AdaAPI extends LanguageAPI {
         //  - When Ada2Proxy returns a callback, it is the returned access-to-subp
         //  - When Ada2Proxy receives a callback, it is the address of the opaque data used by the
         //    Printer.
-        builder.append(Subprogram.isProcedure(spec) ? "procedure " : "function ")
-                .append(name)
-                .append("(Callback_Data: GNATpolyglot.Callback_Data")
-                .append(spec.pFormalParams().length > 0 ? "; " : "")
-                .append(cInterfaceParameters(spec))
-                .append(")");
-        if (!Subprogram.isProcedure(spec))
-            builder.append("return ").append(cInterfaceTypename(spec.pReturnType(spec)));
+        builder
+            .append(Subprogram.isProcedure(spec) ? "procedure " : "function ")
+            .append(name)
+            .append("(Callback_Data: GNATpolyglot.Callback_Data")
+            .append(spec.pFormalParams().length > 0 ? "; " : "")
+            .append(cInterfaceParameters(spec))
+            .append(")");
+        if (!Subprogram.isProcedure(spec)) builder
+            .append("return ")
+            .append(cInterfaceTypename(spec.pReturnType(spec)));
         return builder.toString();
     }
 
@@ -654,12 +699,13 @@ public class AdaAPI extends LanguageAPI {
             builder.append(" (");
             for (var paramName : formalParams) {
                 Libadalang.BaseFormalParamDecl param =
-                        (Libadalang.BaseFormalParamDecl) paramName.pBasicDecl();
+                    (Libadalang.BaseFormalParamDecl) paramName.pBasicDecl();
                 if (paramName != formalParams[0]) builder.append("; ");
                 builder.append(argName(AdaAPI.getName(paramName))).append(" : ");
-                if (param instanceof Libadalang.ParamSpec p
-                        && p.fHasAliased() instanceof Libadalang.AliasedPresent)
-                    builder.append("aliased ");
+                if (
+                    param instanceof Libadalang.ParamSpec p
+                    && p.fHasAliased() instanceof Libadalang.AliasedPresent
+                ) builder.append("aliased ");
                 if (SubpParam.getMode(param) == SubpParam.Mode.INOUT) builder.append("in out ");
                 else if (SubpParam.getMode(param) == SubpParam.Mode.OUT) builder.append("out ");
                 if (SubpParam.hasNotNull(param)) builder.append("not null ");
@@ -681,15 +727,17 @@ public class AdaAPI extends LanguageAPI {
      */
     public String subprogramDispatchType(Subprogram subp) {
         StringBuilder builder = new StringBuilder();
-        builder.append(subp.isProcedure() ? "procedure " : "function ")
-                // There will always be at least two arguments here: the first argument will always
-                // be the vtable, and the second argument the dispatching object (i.e the first
-                // value of subp.parameters).
-                .append("(Self_Data: System.Address; ")
-                .append(cInterfaceParameters(subp))
-                .append(")");
-        if (!subp.isProcedure())
-            builder.append("return ").append(cInterfaceTypename(subp.getReturnType()));
+        builder
+            .append(subp.isProcedure() ? "procedure " : "function ")
+            // There will always be at least two arguments here: the first argument will always
+            // be the vtable, and the second argument the dispatching object (i.e the first
+            // value of subp.parameters).
+            .append("(Self_Data: System.Address; ")
+            .append(cInterfaceParameters(subp))
+            .append(")");
+        if (!subp.isProcedure()) builder
+            .append("return ")
+            .append(cInterfaceTypename(subp.getReturnType()));
         return builder.toString();
     }
 
@@ -699,8 +747,9 @@ public class AdaAPI extends LanguageAPI {
      */
     public String makeShadowOverride(Subprogram subp, String shadowTypename) {
         StringBuilder builder = new StringBuilder();
-        builder.append(subp.isProcedure() ? "procedure " : "function ")
-                .append(subp.getOriginName());
+        builder
+            .append(subp.isProcedure() ? "procedure " : "function ")
+            .append(subp.getOriginName());
         builder.append("(");
 
         SubpParam firstParam = subp.parameters.get(0);
@@ -724,9 +773,10 @@ public class AdaAPI extends LanguageAPI {
             builder.append("return ");
             if (subp.returnsNotNull()) builder.append("not null ");
             builder.append(
-                    subp.getReturnType().equals(controllingType)
-                            ? shadowTypename
-                            : subp.getReturnType().pFullyQualifiedName());
+                subp.getReturnType().equals(controllingType)
+                    ? shadowTypename
+                    : subp.getReturnType().pFullyQualifiedName()
+            );
         }
         return builder.toString();
     }
@@ -749,7 +799,9 @@ public class AdaAPI extends LanguageAPI {
      * Return a string of the argument for param when calling an extern subprogram from a vtable.
      */
     public String makeUpcallParamConversion(
-            Libadalang.ParamSpec param, Libadalang.DefiningName name) {
+        Libadalang.ParamSpec param,
+        Libadalang.DefiningName name
+    ) {
         return shadowParamConverter.build(param, name);
     }
 
@@ -769,18 +821,22 @@ public class AdaAPI extends LanguageAPI {
 
     /** Return a string to get the parameter for an upcall. */
     public String makeUpcallArgument(
-            Libadalang.BaseFormalParamDecl param, Libadalang.DefiningName name) {
+        Libadalang.BaseFormalParamDecl param,
+        Libadalang.DefiningName name
+    ) {
         return makeUpcallArgument(
-                getName(name),
-                param.pFormalType(param).pIsAccessType(Libadalang.AdaNode.NONE)
-                        && SubpParam.isOutMode(param));
+            getName(name),
+            param.pFormalType(param).pIsAccessType(Libadalang.AdaNode.NONE)
+                && SubpParam.isOutMode(param)
+        );
     }
 
     /** Return a string to get the parameter for an upcall. */
     public String makeUpcallArgument(SubpParam param) {
         return makeUpcallArgument(
-                param.name,
-                param.getType().pIsAccessType(Libadalang.AdaNode.NONE) && param.isOutMode());
+            param.name,
+            param.getType().pIsAccessType(Libadalang.AdaNode.NONE) && param.isOutMode()
+        );
     }
 
     /**
@@ -788,23 +844,27 @@ public class AdaAPI extends LanguageAPI {
      * value should never reach the user and is only used for the correctness of the generated code.
      */
     public String makeDefaultReturn(Libadalang.BaseTypeDecl returnType) {
-        if (AdaTypeMatcher.isCharacter(returnType))
-            return "return Interfaces.C.To_C ( Character'Val(0))";
+        if (
+            AdaTypeMatcher.isCharacter(returnType)
+        ) return "return Interfaces.C.To_C ( Character'Val(0))";
         if (returnType.pIsFloatType(returnType)) return "return 0.0";
         if (returnType.pIsScalarType(returnType)) return "return 0";
-        if (AdaTypeMatcher.isAccessToSubp(returnType))
-            return "return (System.Null_Address, System.Null_Address, System.Null_Address)";
-        if (returnType.pIsArrayType(returnType) || AdaTypeMatcher.isArrayAccess(returnType))
-            return " return(1, 0, System.Null_Address)";
+        if (
+            AdaTypeMatcher.isAccessToSubp(returnType)
+        ) return "return (System.Null_Address, System.Null_Address, System.Null_Address)";
+        if (
+            returnType.pIsArrayType(returnType) || AdaTypeMatcher.isArrayAccess(returnType)
+        ) return " return(1, 0, System.Null_Address)";
         if (AdaTypeMatcher.isReturnedAsAddress(returnType)) return "return System.Null_Address";
         return "return (others => <>)";
     }
 
     public String makeDefaultGetterReturn(Libadalang.BaseTypeDecl returnType) {
         if (AdaTypeMatcher.isAccessToSubp(returnType)) return makeDefaultReturn(returnType);
-        if (returnType.pIsArrayType(Libadalang.AdaNode.NONE)
-                || AdaTypeMatcher.isArrayAccess(returnType))
-            return "return (1, 0, System.Null_Address)";
+        if (
+            returnType.pIsArrayType(Libadalang.AdaNode.NONE)
+            || AdaTypeMatcher.isArrayAccess(returnType)
+        ) return "return (1, 0, System.Null_Address)";
         return "return System.Null_Address";
     }
 
@@ -846,16 +906,16 @@ public class AdaAPI extends LanguageAPI {
      */
     public String changeShadowOwnership(String value, String newOwner) {
         return new StringBuilder("if ")
-                .append(value)
-                .append(" in GNATpolyglot.Ada.Shadow_Interface'Class then")
-                .append("\n")
-                .append("GNATpolyglot.Ada.Shadow_Interface'Class (")
-                .append(value)
-                .append(").Set_Self_Owner (")
-                .append(newOwner)
-                .append(")")
-                .append(";\n")
-                .append("end if;")
-                .toString();
+            .append(value)
+            .append(" in GNATpolyglot.Ada.Shadow_Interface'Class then")
+            .append("\n")
+            .append("GNATpolyglot.Ada.Shadow_Interface'Class (")
+            .append(value)
+            .append(").Set_Self_Owner (")
+            .append(newOwner)
+            .append(")")
+            .append(";\n")
+            .append("end if;")
+            .toString();
     }
 }

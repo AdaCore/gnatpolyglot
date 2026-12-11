@@ -14,6 +14,7 @@ import java.util.function.Function;
 
 /** Fully qualified name of a declaration. */
 public class FullyQualifiedName implements ProxyObject {
+
     /** Name of the refered type or module. */
     @JsonProperty("names")
     public final List<Name> names;
@@ -63,10 +64,11 @@ public class FullyQualifiedName implements ProxyObject {
      * conversion of the last name only.
      */
     public String join(
-            Function<FullyQualifiedName, String> converter,
-            String prefix,
-            String separator,
-            String suffix) {
+        Function<FullyQualifiedName, String> converter,
+        String prefix,
+        String separator,
+        String suffix
+    ) {
         if (names.size() == 0) return "";
         StringBuilder builder = new StringBuilder(prefix);
         FullyQualifiedName current = new FullyQualifiedName(names.subList(0, 1));

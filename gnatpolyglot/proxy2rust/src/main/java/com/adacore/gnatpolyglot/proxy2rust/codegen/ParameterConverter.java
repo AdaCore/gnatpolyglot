@@ -68,7 +68,6 @@ public class ParameterConverter {
         @Override
         public String refType(TypeExpr refType) {
             return new RustTypeWorker.SubreferenceTypeWorker<String>() {
-
                 @Override
                 public ProxyContext getContext() {
                     return api.getContext();
@@ -83,18 +82,22 @@ public class ParameterConverter {
                 public String enumType(TypeExpr type) {
                     var enumName = api.safeTypename(type);
                     return RustGenerator.cast(
-                            RustGenerator.cast(name, "*mut " + enumName),
-                            RustGenerator.cVoidPtr(false));
+                        RustGenerator.cast(name, "*mut " + enumName),
+                        RustGenerator.cVoidPtr(false)
+                    );
                 }
 
                 @Override
                 public String classType(TypeExpr type) {
                     if (refType.isConst()) {
                         return RustGenerator.cast(
-                                RustGenerator.asPtr(name), RustGenerator.cVoidPtr(true));
+                            RustGenerator.asPtr(name),
+                            RustGenerator.cVoidPtr(true)
+                        );
                     }
                     return RustGenerator.asPtr(
-                            "crate::ClassInOut::borrow_class(" + name + ").as_ref()");
+                        "crate::ClassInOut::borrow_class(" + name + ").as_ref()"
+                    );
                 }
 
                 /**
@@ -110,9 +113,11 @@ public class ParameterConverter {
                 @Override
                 public String pointerType(TypeExpr type) {
                     throw new UnsupportedOperationException(
-                            "Pointer inside reference not supported");
+                        "Pointer inside reference not supported"
+                    );
                 }
-            }.apply(refType.referencedType());
+            }
+                .apply(refType.referencedType());
         }
     }
 }

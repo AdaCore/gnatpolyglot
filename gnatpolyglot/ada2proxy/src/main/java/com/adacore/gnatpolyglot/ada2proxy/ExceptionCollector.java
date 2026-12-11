@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Set;
 
 public class ExceptionCollector {
+
     private static class Visitor implements AdaProxyVisitor<Void> {
 
         public List<AdaException> exceptions = new ArrayList<>();

@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ArrayCollector {
+
     private static class Visitor implements AdaProxyVisitor<Void> {
 
         public List<Array> arrays = new ArrayList<>();
@@ -105,10 +106,11 @@ public class ArrayCollector {
     }
 
     public static List<Libadalang.BaseTypeDecl> getAllComponentTypes(AdaProxy proxy) {
-        return ArrayCollector.getArrays(proxy).stream()
-                .map(Array::getComponentType)
-                .map(t -> t.pBaseSubtype(t))
-                .distinct()
-                .toList();
+        return ArrayCollector.getArrays(proxy)
+            .stream()
+            .map(Array::getComponentType)
+            .map(t -> t.pBaseSubtype(t))
+            .distinct()
+            .toList();
     }
 }

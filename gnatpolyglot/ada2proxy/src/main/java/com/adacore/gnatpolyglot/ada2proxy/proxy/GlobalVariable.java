@@ -67,18 +67,18 @@ public class GlobalVariable extends AdaDeclaration {
                 type = type.makeReference(origin.pIsConstantObject());
                 owner = Owner.STATIC;
             }
-            getter =
-                    new FunctionDecl(
-                            AdaAPI.makeProxyFullyQualifiedName(definingName)
-                                    .getParentFullyQualifiedName()
-                                    .append(Name.fromLower("get").concat(name)),
-                            "Return a reference to " + getFullyQualifiedName(),
-                            null,
-                            buildMemberSymbol("_Getter"),
-                            new FunctionTypeExpr(List.of(), type, owner),
-                            FunctionDecl.Visibility.PUBLIC,
-                            FunctionDecl.Overridability.FINAL,
-                            FunctionDecl.Staticness.NON_STATIC);
+            getter = new FunctionDecl(
+                AdaAPI.makeProxyFullyQualifiedName(definingName)
+                    .getParentFullyQualifiedName()
+                    .append(Name.fromLower("get").concat(name)),
+                "Return a reference to " + getFullyQualifiedName(),
+                null,
+                buildMemberSymbol("_Getter"),
+                new FunctionTypeExpr(List.of(), type, owner),
+                FunctionDecl.Visibility.PUBLIC,
+                FunctionDecl.Overridability.FINAL,
+                FunctionDecl.Staticness.NON_STATIC
+            );
         }
         return getter;
     }
@@ -87,28 +87,31 @@ public class GlobalVariable extends AdaDeclaration {
         if (setter == null && !origin.pIsConstantObject() && !getType().pIsLimitedType()) {
             // Get the type of the setter's new value.
             TypeExpr setterType = AdaAPI.makeTypeExpr(getType());
-            if (!getType().pIsScalarType(Libadalang.AdaNode.NONE))
-                // If the argument is not a scalar, get a const reference to the new value.
-                setterType = setterType.makeReference(true);
-            setter =
-                    new FunctionDecl(
-                            AdaAPI.makeProxyFullyQualifiedName(definingName)
-                                    .getParentFullyQualifiedName()
-                                    .append(Name.fromLower("set").concat(name)),
-                            "Set the value of " + getFullyQualifiedName(),
-                            null,
-                            buildMemberSymbol("_Setter"),
-                            new FunctionTypeExpr(
-                                    List.of(
-                                            new Parameter(
-                                                    Name.fromLower("new_value"),
-                                                    setterType,
-                                                    new Transfer(RequiredOwner.ANY))),
-                                    NativeType.VOID.typeExpr,
-                                    Owner.STATIC),
-                            FunctionDecl.Visibility.PUBLIC,
-                            FunctionDecl.Overridability.FINAL,
-                            FunctionDecl.Staticness.NON_STATIC);
+            if (
+                !getType().pIsScalarType(Libadalang.AdaNode.NONE) // If the argument is not a scalar, get a const reference to the new value.
+            ) setterType = setterType.makeReference(true);
+            setter = new FunctionDecl(
+                AdaAPI.makeProxyFullyQualifiedName(definingName)
+                    .getParentFullyQualifiedName()
+                    .append(Name.fromLower("set").concat(name)),
+                "Set the value of " + getFullyQualifiedName(),
+                null,
+                buildMemberSymbol("_Setter"),
+                new FunctionTypeExpr(
+                    List.of(
+                        new Parameter(
+                            Name.fromLower("new_value"),
+                            setterType,
+                            new Transfer(RequiredOwner.ANY)
+                        )
+                    ),
+                    NativeType.VOID.typeExpr,
+                    Owner.STATIC
+                ),
+                FunctionDecl.Visibility.PUBLIC,
+                FunctionDecl.Overridability.FINAL,
+                FunctionDecl.Staticness.NON_STATIC
+            );
         }
         return setter;
     }

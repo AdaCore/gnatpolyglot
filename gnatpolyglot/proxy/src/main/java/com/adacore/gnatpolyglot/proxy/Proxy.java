@@ -18,17 +18,16 @@ import java.util.List;
 /** Root class of the Proxy IR */
 public class Proxy implements ProxyObject {
 
-    private static final ObjectMapper objectMapper =
-            JsonMapper.builder()
-                    // To allow for future extension, any unknown field contained in a json object
-                    // must not be
-                    // interpreted as an error, but it must be ignored instead.
-                    .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
-                    // Getter-like functions may be added to ease the manipulation of proxy objects.
-                    // Only fields should be included in the resulting json unless specified.
-                    .configure(MapperFeature.AUTO_DETECT_GETTERS, false)
-                    .configure(MapperFeature.AUTO_DETECT_IS_GETTERS, false)
-                    .build();
+    private static final ObjectMapper objectMapper = JsonMapper.builder()
+        // To allow for future extension, any unknown field contained in a json object
+        // must not be
+        // interpreted as an error, but it must be ignored instead.
+        .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+        // Getter-like functions may be added to ease the manipulation of proxy objects.
+        // Only fields should be included in the resulting json unless specified.
+        .configure(MapperFeature.AUTO_DETECT_GETTERS, false)
+        .configure(MapperFeature.AUTO_DETECT_IS_GETTERS, false)
+        .build();
 
     /** Return the Jackson object mapper. */
     public static ObjectMapper getObjectMapper() {
@@ -89,9 +88,10 @@ public class Proxy implements ProxyObject {
     public final List<Module> modules;
 
     public Proxy(
-            @JsonProperty(value = "name", required = true) Name name,
-            @JsonProperty(value = "input_language", required = true) String inputLanguage,
-            @JsonProperty(value = "modules", required = true) List<Module> modules) {
+        @JsonProperty(value = "name", required = true) Name name,
+        @JsonProperty(value = "input_language", required = true) String inputLanguage,
+        @JsonProperty(value = "modules", required = true) List<Module> modules
+    ) {
         this.name = name;
         this.inputLanguage = inputLanguage;
         this.modules = modules;

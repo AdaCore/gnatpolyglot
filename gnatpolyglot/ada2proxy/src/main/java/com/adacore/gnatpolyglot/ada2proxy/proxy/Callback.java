@@ -33,8 +33,9 @@ public class Callback extends AdaDeclaration {
 
     /** Return the name to use for the C ABI wrapper function, used for returning callbacks. */
     public static String callbackCName(Libadalang.BaseTypeDecl type) {
-        StringBuilder builder =
-                new StringBuilder(type.pRelativeName().getText() + "_Proxy_C_Callback");
+        StringBuilder builder = new StringBuilder(
+            type.pRelativeName().getText() + "_Proxy_C_Callback"
+        );
         return builder.toString();
     }
 
@@ -42,10 +43,9 @@ public class Callback extends AdaDeclaration {
     public static String callbackCFQN(Libadalang.BaseTypeDecl type) {
         type = type.pRootType(type);
         BasicDecl parent = type.pParentBasicDecl();
-        Libadalang.BasePackageDecl pack =
-                parent instanceof Libadalang.GenericPackageDecl p
-                        ? p.fPackageDecl()
-                        : (Libadalang.BasePackageDecl) parent;
+        Libadalang.BasePackageDecl pack = parent instanceof Libadalang.GenericPackageDecl p
+            ? p.fPackageDecl()
+            : (Libadalang.BasePackageDecl) parent;
         return Package.getProxyUnitName(pack) + "." + callbackCName(type);
     }
 
@@ -53,17 +53,17 @@ public class Callback extends AdaDeclaration {
     public static String callbackAdaFQN(Libadalang.BaseTypeDecl type) {
         type = type.pRootType(type);
         BasicDecl parent = type.pParentBasicDecl();
-        Libadalang.BasePackageDecl pack =
-                parent instanceof Libadalang.GenericPackageDecl p
-                        ? p.fPackageDecl()
-                        : (Libadalang.BasePackageDecl) parent;
+        Libadalang.BasePackageDecl pack = parent instanceof Libadalang.GenericPackageDecl p
+            ? p.fPackageDecl()
+            : (Libadalang.BasePackageDecl) parent;
         return Package.getProxyUnitName(pack) + "." + callbackAdaName(type);
     }
 
     /** Return the name to use for the Ada wrapper function, used for receiving callbacks. */
     public static String callbackAdaName(Libadalang.BaseTypeDecl type) {
-        StringBuilder builder =
-                new StringBuilder(type.pRelativeName().getText() + "_Proxy_Ada_Callback");
+        StringBuilder builder = new StringBuilder(
+            type.pRelativeName().getText() + "_Proxy_Ada_Callback"
+        );
         return builder.toString();
     }
 

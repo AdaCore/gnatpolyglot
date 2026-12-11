@@ -51,14 +51,10 @@ public interface TypeWorker<T> {
                 else return numberType(type);
             }
             throw new RuntimeException(
-                    "Unreachable: missing case for type %s"
-                            .formatted(
-                                    type.getName()
-                                            .join(
-                                                    (name) -> name.getLastName().toLower(),
-                                                    "",
-                                                    "::",
-                                                    "")));
+                "Unreachable: missing case for type %s".formatted(
+                    type.getName().join(name -> name.getLastName().toLower(), "", "::", "")
+                )
+            );
         }
         throw new RuntimeException("Unreachable: missing case for type %s".formatted(type));
     }
@@ -84,7 +80,6 @@ public interface TypeWorker<T> {
      * except PointerTypeExpr and ReferenceTypeExpr that reference a pointer.
      */
     public interface PointerTypeWorker<T> extends TypeWorker<T> {
-
         T defaultCase();
 
         @Override
@@ -134,9 +129,11 @@ public interface TypeWorker<T> {
 
         @Override
         default T apply(TypeExpr type) {
-            if (type.isReference()
-                    && !type.referencedType().isPointer()
-                    && !type.referencedType().isFunction()) return defaultCase();
+            if (
+                type.isReference()
+                && !type.referencedType().isPointer()
+                && !type.referencedType().isFunction()
+            ) return defaultCase();
             return TypeWorker.super.apply(type);
         }
     }
