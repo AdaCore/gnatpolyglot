@@ -6,10 +6,25 @@ test.ads:15:4: warning: Could not bind Test.F_C_2: Used type `Test.Int_Arr_C` is
 Compiling the library...
 Running the printer...
 Compiling the library
+Compiling indexed_view_outlives_array.rs (expecting failure)...
+indexed_view_outlives_array.rs: E0505
+Compiling iterator_view_outlives_array.rs (expecting failure)...
+iterator_view_outlives_array.rs: E0505
+Compiling mutate_shared_view.rs (expecting failure)...
+mutate_shared_view.rs: E0596
+Compiling shared_view_in_out.rs (expecting failure)...
+shared_view_in_out.rs: E0277
+Compiling overlapping_mutable_borrows.rs (expecting failure)...
+overlapping_mutable_borrows.rs: E0499
+Compiling mutable_iterator_view_outlives_array.rs (expecting failure)...
+mutable_iterator_view_outlives_array.rs: E0505
+Compiling borrow_owning_handle_mutably.rs (expecting failure)...
+borrow_owning_handle_mutably.rs: E0596
 Compiling test main program...
 Running test main program...
 
 -- integer arrays --
+copied scalar = 1
 bounds: 1 3
 debug: PolyglotArray { begin: 1, end: 3, len: 3 }
 get: Some(1) None
@@ -41,11 +56,24 @@ negated: false true false
 any: true
 owned: true false
 -- record arrays --
+last = 5
 bounds: 1 5
 content: 1 2 3 4 5
 tripled: 3 6 9 12 15
 ( 1 => (I =>  3),  2 => (I =>  6),  3 => (I =>  9),  4 => (I =>  12),  5 => (I =>  15), )
 owned: 10 20 30
 iter: 10 20 30
+get_mut(0).is_none() = true
+get_mut(4).is_none() = true
+record after bump = 15
+owned[2] after bump = 50
+after iter_mut = [11, 51, 31]
+remaining = 1
+next().is_none() = true
+next_back().is_none() = true
+( 1 => (I =>  3),  2 => (I =>  5),  3 => (I =>  7), )
+empty.get_mut(4).is_none() = true
+empty iter_mut count = 0
+single = 9
 
 Done.

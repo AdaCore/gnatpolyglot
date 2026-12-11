@@ -21,4 +21,8 @@ package Test is
       I : Integer;
    end record;
 
+   type Nested is record
+      Contents : Pair;
+   end record;
+
 end Test;

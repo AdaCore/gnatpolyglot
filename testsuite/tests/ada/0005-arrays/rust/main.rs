@@ -4,6 +4,10 @@ use test::ada::arrays::PolyglotArray;
 fn test_integer_arrays() {
     println!("-- integer arrays --");
 
+    // A scalar is copied and remains usable after its array is dropped.
+    let value = pkg::f_u_1().get(1).unwrap();
+    println!("copied scalar = {}", value);
+
     // A function returning an unconstrained array, owned on the Rust side.
     let mut arr = pkg::f_u_1();
     println!("bounds: {} {}", arr.begin(), arr.end());
@@ -162,6 +166,9 @@ fn test_record_arrays() {
     // A getter on a record element yields a non-owning view, so `get(i).unwrap().get_i()`
     // reads a field.
     let mut structs = pkg::my_int_arr_func();
+    // A record view borrows the array and can outlive the temporary iterator.
+    let last = structs.iter().next_back().unwrap();
+    println!("last = {}", last.get_i());
     println!("bounds: {} {}", structs.begin(), structs.end());
     print!("content:");
     for i in structs.begin()..=structs.end() {
@@ -195,6 +202,45 @@ fn test_record_arrays() {
         print!(" {}", e.get_i());
     }
     println!();
+
+    println!("get_mut(0).is_none() = {}", owned.get_mut(0).is_none());
+    println!("get_mut(4).is_none() = {}", owned.get_mut(4).is_none());
+    let mut record = pkg::MyInt::new(10);
+    pkg::bump(5, &mut record);
+    println!("record after bump = {}", record.get_i());
+    let mut elem = owned.get_mut(2).unwrap();
+    pkg::bump(record.get_i(), &mut elem);
+    pkg::bump(15, &mut elem);
+    println!("owned[2] after bump = {}", owned.get(2).unwrap().get_i());
+    for mut e in &mut owned {
+        *e.get_i_mut() += 1;
+    }
+    println!("after iter_mut = {:?}", owned.iter().map(|e| e.get_i()).collect::<Vec<_>>());
+
+    // Views from opposite ends can be used together, even after the iterator is exhausted.
+    let mut iter = owned.iter_mut();
+    let mut last = iter.next_back().unwrap();
+    let mut first = iter.next().unwrap();
+    println!("remaining = {}", iter.len());
+    let mut middle = iter.next_back().unwrap();
+    println!("next().is_none() = {}", iter.next().is_none());
+    println!("next_back().is_none() = {}", iter.next_back().is_none());
+    first.set_i(7);
+    middle.set_i(5);
+    last.set_i(3);
+    first.swap(&mut last);
+    pkg::print_image(&owned);
+
+    let mut empty = PolyglotArray::<pkg::MyInt>::new(4, 3);
+    println!("empty.get_mut(4).is_none() = {}", empty.get_mut(4).is_none());
+    println!("empty iter_mut count = {}", empty.iter_mut().count());
+
+    let mut single = PolyglotArray::<pkg::MyInt>::new(i32::MAX, i32::MAX);
+    single.get_mut(i32::MAX).unwrap().set_i(8);
+    for mut e in &mut single {
+        *e.get_i_mut() += 1;
+    }
+    println!("single = {}", single.get(i32::MAX).unwrap().get_i());
 }
 
 fn main() {

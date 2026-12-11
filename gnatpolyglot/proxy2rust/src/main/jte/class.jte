@@ -26,6 +26,12 @@ Drop, Clone, Deref/DerefMut), generated from a Proxy class.
 #[repr(transparent)]
 pub struct ${className}(pub(crate) std::ptr::NonNull<std::ffi::c_void>);
 
+impl crate::ClassInOut<${className}> for ${className} {
+    fn borrow_class(&mut self) -> crate::ada::classes::ClassMut<'_, Self> {
+        self.into()
+    }
+}
+
 impl ${className} {
 @for (int allocIdx = 0; allocIdx < regularAllocs.size(); allocIdx++)
 !{ var allocFunc = regularAllocs.get(allocIdx); }

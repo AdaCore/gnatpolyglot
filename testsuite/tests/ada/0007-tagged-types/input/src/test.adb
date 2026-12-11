@@ -62,4 +62,9 @@ package body Test is
       R.P2 (R2);
    end P2_Root;
 
+   procedure Set_A (Value : Integer; R : in out Root'Class) is
+   begin
+      R.A := Value;
+   end Set_A;
+
 end Test;

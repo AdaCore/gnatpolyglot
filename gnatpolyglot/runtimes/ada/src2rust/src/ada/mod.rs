@@ -8,4 +8,5 @@
 //! and `gnatpolyglot::ada::strings` namespaces.
 
 pub mod arrays;
+pub mod classes;
 pub mod strings;

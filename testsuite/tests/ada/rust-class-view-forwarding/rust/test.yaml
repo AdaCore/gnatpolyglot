@@ -1,0 +1,7 @@
+driver: proxy2print
+
+input_proxy: ../input/
+output_lang: rust
+test_file: main.rs
+compile_fail:
+  - mut_accessor_hides_parent_getter.rs

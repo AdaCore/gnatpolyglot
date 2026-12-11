@@ -1,6 +1,7 @@
 import sys
 import os
 import glob
+import shutil
 import subprocess
 import yaml
 import json
@@ -152,6 +153,38 @@ class CompilationResult:
     library_name : str | None = None
 
 
+def print_rust_compile_errors(crate: Path, source: Path, output: str) -> None:
+    """
+    Print actual Rust error codes and their primary source files for baseline comparison.
+    """
+    compiled_source = (crate / "src" / "main.rs").resolve()
+
+    print(f"Compiling {source.as_posix()} (expecting failure)...")
+    has_errors = False
+    for line in output.splitlines():
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if event["reason"] != "compiler-message" or event["message"]["level"] != "error":
+            continue
+        has_errors = True
+        error = event["message"]
+        origins = []
+        for span in error["spans"]:
+            if span["is_primary"]:
+                origin = (Path(event["manifest_path"]).parent / span["file_name"]).resolve()
+                origins.append(
+                    source.as_posix() if origin == compiled_source
+                    else Path(os.path.relpath(origin)).as_posix()
+                )
+        location = ", ".join(dict.fromkeys(origins)) or "<unknown>"
+        code = (error["code"] or {}).get("code") or "<no error code>"
+        print(f"{location}: {code}")
+    if not has_errors:
+        print(output)
+
+
 def compile_main(
     output_lang: str,
     test_file: str,
@@ -160,118 +193,166 @@ def compile_main(
     input_lib: str,
     cflags: list[str] | None = None,
     ldflags: list[str] | None = None,
-    deps: list[CompilationResult] = []
-) -> CompilationResult:
+    deps: list[CompilationResult] = [],
+    expect_failure: bool = False,
+) -> CompilationResult | None:
     """
-    Compile the main test file and return a path to its corresponding
-    executable.
+    Compile a test main, printing diagnostics for expected compilation failures.
     """
-    if output_lang == "rust":
-        import shutil
-
-        test_bin_dir = "test_binary"
-        os.makedirs(os.path.join(test_bin_dir, "src"), exist_ok=True)
-
-        shutil.copy(test_file, os.path.join(test_bin_dir, "src", "main.rs"))
-
-        abs_output_proxy = os.path.realpath(output_proxy)
-        with open(os.path.join(test_bin_dir, "Cargo.toml"), "w") as f:
-            f.write(
-                f'[package]\nname = "test_main"\nversion = "0.1.0"\nedition = "2021"\n\n'
-                f"[dependencies]\n{input_lib} = {{ path = '{abs_output_proxy}' }}\n"
-            )
-
-        env = dict(os.environ)
-        for dep in deps:
-            if dep.lang == "ada":
-                env["POLYGLOT_PROXY_LIB_DIR"] = dep.library_path
-                env["POLYGLOT_PROXY_LIB_NAME"] = dep.library_name
-
-        run(
-            ["cargo", "build", "--quiet", "--manifest-path", os.path.join(test_bin_dir, "Cargo.toml")],
-            env=env,
-            pipe=True,
-        )
-
-        return CompilationResult(
-            lang="rust",
-            exec_cmd=[
-                os.path.realpath(os.path.join(test_bin_dir, "target", "debug", "test_main"))
-            ],
-            exec_env={},
-        )
-
-    if output_lang == "c++":
-        proxy_c_files = glob.glob(os.path.join(output_proxy, "*.cpp"))
-        proxy_c_files += glob.glob(
-            os.path.join(output_proxy, "runtimes", "ada", "src2cpp", "*.cpp")
-        )
-        # We may want to use cflags that are incompatible with the ones we use
-        # by default (eg. `--std=c++17 when using C++17 constructs...): specifying
-        # cflags will overwrite.
-        C_FLAGS = cflags or ["-Wall", "-Wextra", "-Werror", "-std=c++11"]
-
-        LD_FLAGS = [
-            f"-L{os.path.join(input_proxy, 'lib_agg', 'static', 'dev')}",
-            f"-l{input_lib}_proxy_agg",
-            *(ldflags if ldflags else [])
-        ]
-        if os.name != "nt":
-            LD_FLAGS.extend(["-ldl", "-lpthread"])
-
-        argv = [
-            "g++",
-            f"-I{os.path.join(output_proxy, 'include')}",
-            f"-I{os.path.join(output_proxy, 'runtimes', 'ada', 'src2cpp')}",
-            "-o",
-            "main",
-            test_file,
-            *proxy_c_files,
-            *LD_FLAGS,
-            *C_FLAGS,
-        ]
-        run(argv)
-        return CompilationResult(
-            lang="ada",
-            exec_cmd=[os.path.realpath("main")],
-            exec_env={}
-        )
-    if output_lang == "java":
-        class_path = os.pathsep.join([
-            str(list(Path(os.path.join(output_proxy, "target")).glob("*.jar"))[0]),
-            *[
-                str(p)
-                for p in list(
-                    Path(os.path.join(output_proxy, "target", "lib")).glob("*.jar")
-                )
-            ],
-        ])
-
-        argv = [
-            "javac",
-            f"--class-path={class_path}",
-            test_file
-        ]
-        run(argv)
-        exec_env = {}
-        lib_path_var = "LD_LIBRARY_PATH" if os.name != "nt" else "PATH"
-        for dep in deps:
-            if dep.lang != "java":
-                add_path(exec_env, lib_path_var, dep.library_path)
-        return CompilationResult(
-            lang="java",
-            exec_cmd=[
-                "java" if os.name != "nt" else "java.exe",
-                "-ea",
-                "--enable-native-access=ALL-UNNAMED",
-                "-ea",
-                f"--class-path={class_path}{os.pathsep}.",
-                test_file.replace(".java", "")
-            ],
-            exec_env=exec_env
-        )
-    else:
+    compilers = {
+        "rust": compile_rust_main,
+        "c++": compile_cpp_main,
+        "java": compile_java_main,
+    }
+    if output_lang not in compilers:
         raise Exception(f"Unknown language: {output_lang}")
+    return compilers[output_lang](
+        test_file, output_proxy, input_proxy, input_lib, cflags, ldflags, deps, expect_failure
+    )
+
+
+def compile_rust_main(
+    test_file: str,
+    output_proxy: str,
+    input_proxy: str,
+    input_lib: str,
+    cflags: list[str] | None,
+    ldflags: list[str] | None,
+    deps: list[CompilationResult],
+    expect_failure: bool,
+) -> CompilationResult | None:
+    test_bin_dir = "test_binary"
+    os.makedirs(os.path.join(test_bin_dir, "src"), exist_ok=True)
+
+    shutil.copy(test_file, os.path.join(test_bin_dir, "src", "main.rs"))
+
+    abs_output_proxy = os.path.realpath(output_proxy)
+    with open(os.path.join(test_bin_dir, "Cargo.toml"), "w") as f:
+        f.write(
+            f'[package]\nname = "test_main"\nversion = "0.1.0"\nedition = "2021"\n\n'
+            f"[dependencies]\n{input_lib} = {{ path = '{abs_output_proxy}' }}\n"
+        )
+
+    env = dict(os.environ)
+    for dep in deps:
+        if dep.lang == "ada":
+            env["POLYGLOT_PROXY_LIB_DIR"] = dep.library_path
+            env["POLYGLOT_PROXY_LIB_NAME"] = dep.library_name
+
+    argv = [
+        "cargo", "build", "--quiet", "--message-format=json", "--manifest-path",
+        os.path.realpath(os.path.join(test_bin_dir, "Cargo.toml")),
+    ]
+    output = run(
+        argv, env=env, pipe=True,
+        expect_returncode=101 if expect_failure else 0,
+    )
+    if expect_failure:
+        print_rust_compile_errors(Path(test_bin_dir), Path(test_file), output)
+        return None
+
+    return CompilationResult(
+        lang="rust",
+        exec_cmd=[
+            os.path.realpath(os.path.join(test_bin_dir, "target", "debug", "test_main"))
+        ],
+        exec_env={},
+    )
+
+
+def compile_cpp_main(
+    test_file: str,
+    output_proxy: str,
+    input_proxy: str,
+    input_lib: str,
+    cflags: list[str] | None,
+    ldflags: list[str] | None,
+    deps: list[CompilationResult],
+    expect_failure: bool,
+) -> CompilationResult:
+    if expect_failure:
+        raise NotImplementedError("compile_fail checks are not implemented for c++")
+    proxy_c_files = glob.glob(os.path.join(output_proxy, "*.cpp"))
+    proxy_c_files += glob.glob(
+        os.path.join(output_proxy, "runtimes", "ada", "src2cpp", "*.cpp")
+    )
+    # We may want to use cflags that are incompatible with the ones we use
+    # by default (eg. `--std=c++17 when using C++17 constructs...): specifying
+    # cflags will overwrite.
+    C_FLAGS = cflags or ["-Wall", "-Wextra", "-Werror", "-std=c++11"]
+
+    LD_FLAGS = [
+        f"-L{os.path.join(input_proxy, 'lib_agg', 'static', 'dev')}",
+        f"-l{input_lib}_proxy_agg",
+        *(ldflags if ldflags else [])
+    ]
+    if os.name != "nt":
+        LD_FLAGS.extend(["-ldl", "-lpthread"])
+
+    argv = [
+        "g++",
+        f"-I{os.path.join(output_proxy, 'include')}",
+        f"-I{os.path.join(output_proxy, 'runtimes', 'ada', 'src2cpp')}",
+        "-o",
+        "main",
+        test_file,
+        *proxy_c_files,
+        *LD_FLAGS,
+        *C_FLAGS,
+    ]
+    run(argv)
+    return CompilationResult(
+        lang="ada",
+        exec_cmd=[os.path.realpath("main")],
+        exec_env={}
+    )
+
+
+def compile_java_main(
+    test_file: str,
+    output_proxy: str,
+    input_proxy: str,
+    input_lib: str,
+    cflags: list[str] | None,
+    ldflags: list[str] | None,
+    deps: list[CompilationResult],
+    expect_failure: bool,
+) -> CompilationResult:
+    if expect_failure:
+        raise NotImplementedError("compile_fail checks are not implemented for java")
+    class_path = os.pathsep.join([
+        str(list(Path(os.path.join(output_proxy, "target")).glob("*.jar"))[0]),
+        *[
+            str(p)
+            for p in list(
+                Path(os.path.join(output_proxy, "target", "lib")).glob("*.jar")
+            )
+        ],
+    ])
+
+    argv = [
+        "javac",
+        f"--class-path={class_path}",
+        test_file
+    ]
+    run(argv)
+    exec_env = {}
+    lib_path_var = "LD_LIBRARY_PATH" if os.name != "nt" else "PATH"
+    for dep in deps:
+        if dep.lang != "java":
+            add_path(exec_env, lib_path_var, dep.library_path)
+    return CompilationResult(
+        lang="java",
+        exec_cmd=[
+            "java" if os.name != "nt" else "java.exe",
+            "-ea",
+            "--enable-native-access=ALL-UNNAMED",
+            "-ea",
+            f"--class-path={class_path}{os.pathsep}.",
+            test_file.replace(".java", "")
+        ],
+        exec_env=exec_env
+    )
 
 
 def compile_lib(
@@ -409,8 +490,12 @@ class PrinterConfig():
         return self._cfg["output_lang"]
 
     @property
-    def test_file(self) -> str:
-        return self._cfg["test_file"]
+    def test_file(self) -> str | None:
+        return self._cfg.get("test_file")
+
+    @property
+    def compile_fail(self) -> list[str]:
+        return self._cfg.get("compile_fail", [])
 
     @property
     def cflags(self) -> list[str] | None:

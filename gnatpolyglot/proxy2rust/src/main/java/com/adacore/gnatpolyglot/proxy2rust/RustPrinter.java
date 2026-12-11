@@ -57,9 +57,9 @@ public class RustPrinter extends Printer {
             templateEngine.render("build_rs.jte", Map.of("api", api, "proxy", proxy), out);
         }
 
-        // Record element types that need a generated PolyglotArrayElement impl (empty for
+        // Class element types that need a generated PolyglotArrayElement impl (empty for
         // native-only or array-free proxies).
-        var recordArrayElements = api.recordArrayElements(proxy.modules);
+        var classArrayElements = api.classArrayElements(proxy.modules);
 
         // Generate src/lib.rs
         Path srcDir = outputPath.resolve("src");
@@ -73,8 +73,8 @@ public class RustPrinter extends Printer {
                             api,
                             "proxy",
                             proxy,
-                            "hasRecordArrays",
-                            !recordArrayElements.isEmpty()),
+                            "hasClassArrays",
+                            !classArrayElements.isEmpty()),
                     out);
         }
 
@@ -88,12 +88,19 @@ public class RustPrinter extends Printer {
             }
         }
 
-        // Generate src/arrays.rs with the PolyglotArrayElement impls for record element types.
-        if (!recordArrayElements.isEmpty()) {
+        try (FileOutput out = new FileOutput(srcDir.resolve("class_views.rs"))) {
+            templateEngine.render(
+                    "class_views.jte",
+                    Map.of("api", api, "classes", api.classTypes(proxy.modules)),
+                    out);
+        }
+
+        // Generate src/arrays.rs with the PolyglotArrayElement impls for class element types.
+        if (!classArrayElements.isEmpty()) {
             Path arraysFile = srcDir.resolve("arrays.rs");
             try (FileOutput out = new FileOutput(arraysFile)) {
                 templateEngine.render(
-                        "arrays.jte", Map.of("api", api, "elements", recordArrayElements), out);
+                        "arrays.jte", Map.of("api", api, "elements", classArrayElements), out);
             }
         }
     }

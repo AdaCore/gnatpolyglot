@@ -3,7 +3,7 @@ use ex2::ada::arrays::PolyglotArray;
 
 fn main() {
     let mut arr = PolyglotArray::<example::Counter>::new(1, 4);
-    for mut e in &arr {
+    for mut e in &mut arr {
         e.increment();
     }
     for i in arr.begin()..=arr.end() {

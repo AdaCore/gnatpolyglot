@@ -1,0 +1,10 @@
+driver: proxy2print
+
+input_proxy: ../input/
+output_lang: rust
+test_file: main.rs
+compile_fail:
+  - nested_view_outlives_array.rs
+  - nested_mutable_view_outlives_array.rs
+  - mutate_shared_array_field.rs
+  - shared_field_in_out.rs

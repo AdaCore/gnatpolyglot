@@ -135,4 +135,16 @@ package body Test is
       Put_Line (")");
    end Print_Image;
 
+   procedure Bump (Amount : Integer; Target : in out My_Int) is
+   begin
+      Target.I := Target.I + Amount;
+   end Bump;
+
+   procedure Swap (Left, Right : in out My_Int) is
+      Temp : constant My_Int := Left;
+   begin
+      Left := Right;
+      Right := Temp;
+   end Swap;
+
 end Test;

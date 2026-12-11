@@ -28,6 +28,7 @@ import com.adacore.gnatpolyglot.proxy2rust.codegen.RustGenerator;
 import com.adacore.gnatpolyglot.proxy2rust.codegen.TypenameGenerator;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -183,8 +184,8 @@ public class RustAPI extends LanguageAPI {
         // is skipped, rather than letting generation fail partway.
         if (typeExpr.isPointer()) return false;
         // Arrays map to PolyglotArray<E>. A native scalar element is backed by the runtime's
-        // PolyglotArrayElement impls; a record element is backed by a generated impl (see
-        // recordArrayElements). Both are supported; other element kinds are not.
+        // PolyglotArrayElement impls; a class element is backed by a generated impl (see
+        // classArrayElements). Both are supported; other element kinds are not.
         if (typeExpr.isArray()) return isSupportedArrayElement(typeExpr.elementType());
         if (typeExpr.isName()) {
             var typeDecl = context.getTypeDecl(typeExpr.getName());
@@ -210,10 +211,9 @@ public class RustAPI extends LanguageAPI {
     }
 
     /**
-     * Return whether an array element type is a non-virtual record (generated
-     * PolyglotArrayElement).
+     * Return whether an array element type is a non-virtual class (generated PolyglotArrayElement).
      */
-    private boolean isRecordArrayElement(TypeExpr element) {
+    private boolean isClassArrayElement(TypeExpr element) {
         return element.isName()
                 && context.getTypeDecl(element.getName()) instanceof ClassDecl classDecl
                 && classDecl.inheritability != ClassDecl.Inheritability.VIRTUAL;
@@ -224,7 +224,7 @@ public class RustAPI extends LanguageAPI {
      * emit.
      */
     private boolean isSupportedArrayElement(TypeExpr element) {
-        return isNativeArrayElement(element) || isRecordArrayElement(element);
+        return isNativeArrayElement(element) || isClassArrayElement(element);
     }
 
     /** Return whether all parameter and return types of a function are supported. */
@@ -393,6 +393,9 @@ public class RustAPI extends LanguageAPI {
     /** Return the Rust return-type suffix for the safe wrapper (e.g. " -> Pair" or ""). */
     public String rustReturnTypeSuffix(FunctionDecl functionDecl) {
         if (returnsVoid(functionDecl.type)) return "";
+        if (isClassGetter(functionDecl)) {
+            return classViewReturnTypeSuffix(functionDecl, "'_");
+        }
         return " -> " + rustReturnType(functionDecl.type.returnType, functionDecl.type.returnOwner);
     }
 
@@ -488,6 +491,10 @@ public class RustAPI extends LanguageAPI {
     /** Return the full expression for a member function's FFI call, including return conversion. */
     public String memberFfiCallExpr(FunctionDecl func) {
         var rawCall = RustGenerator.ffiCall(func.symbol, memberCallArguments(func));
+        if (isClassGetter(func)) {
+            return returnConverter.classFieldExpr(
+                    rawCall, func.type.returnType.referencedType(), false);
+        }
         return returnConverter.wrapReturn(rawCall, func.type.returnType, func.type.returnOwner);
     }
 
@@ -496,15 +503,32 @@ public class RustAPI extends LanguageAPI {
     /**
      * Whether a method is a field getter that should also expose a {@code _mut} accessor. The plain
      * getter returns a scalar/enum by copy; the {@code _mut} accessor hands out a real {@code &mut}
-     * reference for in-place mutation. (Class fields are reached through their {@code ManuallyDrop}
-     * view instead, so they are excluded.)
+     * reference for in-place mutation. Class fields expose a lifetime-bound mutable view.
      */
     public boolean hasMutAccessor(FunctionDecl func) {
         if (func.role == null || func.role.kind != Role.RoleKind.GETTER) return false;
         var returnType = func.type.returnType;
         return returnType.isReference()
                 && !returnType.isConst()
-                && context.isNativeScalar(returnType.referencedType());
+                && (context.isNativeScalar(returnType.referencedType()) || isClassGetter(func));
+    }
+
+    /** A getter whose returned reference designates an embedded class instance. */
+    public boolean isClassGetter(FunctionDecl func) {
+        if (func.role == null || func.role.kind != Role.RoleKind.GETTER) return false;
+        var type = func.type.returnType;
+        return type.isReference()
+                && type.referencedType().isName()
+                && context.getTypeDecl(type.referencedType().getName()) instanceof ClassDecl;
+    }
+
+    /** Return-type suffix of a shared class field view with the given borrow lifetime. */
+    public String classViewReturnTypeSuffix(FunctionDecl getter, String lifetime) {
+        return " -> crate::ClassView<"
+                + lifetime
+                + ", "
+                + safeTypename(getter.type.returnType.referencedType())
+                + ">";
     }
 
     /** Among the given methods, the getters that also get a {@code _mut} accessor. */
@@ -517,15 +541,22 @@ public class RustAPI extends LanguageAPI {
         return rustFunctionName(getter) + "_mut";
     }
 
-    /** Return-type suffix of a {@code _mut} accessor, e.g. {@code " -> &mut i32"}. */
+    /** Return-type suffix of a mutable scalar reference or class field view. */
     public String mutAccessorReturnTypeSuffix(FunctionDecl getter) {
         var pointee = rustParamType(getter.type.returnType.referencedType());
+        if (isClassGetter(getter)) {
+            return " -> crate::ClassViewMut<'_, " + pointee + ">";
+        }
         return " -> " + RustGenerator.reference(false, pointee);
     }
 
     /** Body expression of a {@code _mut} accessor: a {@code &mut} reference into the field. */
     public String mutAccessorExpr(FunctionDecl getter) {
         var rawCall = RustGenerator.ffiCall(getter.symbol, memberCallArguments(getter));
+        if (isClassGetter(getter)) {
+            return returnConverter.classFieldExpr(
+                    rawCall, getter.type.returnType.referencedType(), true);
+        }
         return returnConverter.mutAccessorExpr(rawCall, getter.type.returnType.referencedType());
     }
 
@@ -589,7 +620,53 @@ public class RustAPI extends LanguageAPI {
                 .collect(Collectors.toList());
     }
 
-    // ===== Record-element arrays =====
+    // ===== Borrowed class views =====
+
+    /** Methods and synthetic mutable accessors reachable on a class view. */
+    public record ClassViewMembers(
+            List<FunctionDecl> methods, List<FunctionDecl> mutAccessorGetters) {}
+
+    /**
+     * Resolve methods and synthetic accessors together, following child-before-parent method
+     * lookup. Shared methods also reserve their names so a view cannot expose a hidden mutable
+     * parent accessor, or vice versa.
+     */
+    public ClassViewMembers classViewMembers(ClassDecl element) {
+        var names = new HashSet<String>();
+        var methods = new ArrayList<FunctionDecl>();
+        var accessors = new ArrayList<FunctionDecl>();
+        for (var type = element;
+                type != null;
+                type = type.parent == null ? null : (ClassDecl) context.getTypeDecl(type.parent)) {
+            var declared = supportedMethods(getMembers(type));
+            for (var method : declared) {
+                if (names.add(rustFunctionName(method))) methods.add(method);
+            }
+            for (var getter : mutAccessorGetters(declared)) {
+                if (names.add(rustMutAccessorName(getter))) accessors.add(getter);
+            }
+        }
+        return new ClassViewMembers(List.copyOf(methods), List.copyOf(accessors));
+    }
+
+    /** Class types emitted in the binding crate. */
+    public List<ClassDecl> classTypes(List<Module> modules) {
+        return modules.stream()
+                .filter(m -> !isGnatpolyglotModule(m))
+                .flatMap(m -> m.declarations.stream())
+                .filter(ClassDecl.class::isInstance)
+                .map(ClassDecl.class::cast)
+                .filter(c -> c.inheritability != ClassDecl.Inheritability.VIRTUAL)
+                .toList();
+    }
+
+    /** Rust argument names for forwarding a method call through a mutable class view. */
+    public String methodArgumentNames(FunctionDecl method) {
+        return method.type.parameters.stream()
+                .skip(1)
+                .map(p -> p.name.toLower())
+                .collect(Collectors.joining(", "));
+    }
 
     /**
      * The array accessor functions (alloc / clone / free / getter / setter) for arrays whose
@@ -601,11 +678,11 @@ public class RustAPI extends LanguageAPI {
     }
 
     /**
-     * The non-virtual record classes used as an array element type, for which an {@code
+     * The non-virtual classes used as an array element type, for which an {@code
      * PolyglotArrayElement} impl must be generated (see {@code arrays.jte}). gnatpolyglot-internal
      * modules are skipped, since their types are not generated.
      */
-    public List<ClassDecl> recordArrayElements(List<Module> modules) {
+    public List<ClassDecl> classArrayElements(List<Module> modules) {
         var elements = new ArrayList<ClassDecl>();
         for (var module : modules) {
             if (isGnatpolyglotModule(module)) continue;
